@@ -274,7 +274,7 @@
     const g = m => [on[m - 21] || 0, fr[m - 21] || 0], v = ns.map(n => g(n.m)), mo = Math.max(...v.map(q => q[0]), 0.05), mf = Math.max(...v.map(q => q[1]), 0.05), all = new Set(ns.map(n => n.m));
     const str = ns.map((n, i) => { const [a, b] = v[i], L = g(n.m - 1), H = g(n.m + 1), hm = ns.some((z, j) => j !== i && [12, 19, 24, 28, 31].includes(n.m - z.m)) ? 1 : 0, x = [a, b, a / mo, b / mf, Math.max(L[0], H[0]) / (a + 0.05), Math.max(L[1], H[1]) / (b + 0.05), hm, hm * a, hm * b], sc = x.reduce((s, q, k) => s + q * EW[k], EB); const near = !all.has(n.m + 1) && H[0] > 0.4 && H[0] > a * 1.3 ? 1 : !all.has(n.m - 1) && n.f > 0 && L[0] > 0.4 && L[0] > a * 1.3 ? -1 : 0; return { s: n.s, f: n.f, m: n.m, sc, ok: sc > -2.5, weak: sc <= -1, off: sc > -2.5 ? 0 : near }; });
     const extra = [1, 2, 3, 4, 5, 6].filter(s => !ns.some(n => n.s === s)).filter(s => { const m = open[s - 1], q = g(m); return !all.has(m) && q[0] > 0.6 && q[1] > 0.45 && !ns.some(n => [12, 19, 24].includes(m - n.m)); });
-    return { str, extra, silent: mo < 0.3 && mf < 0.2, ok: str.every(q => q.ok) };
+    return { str, extra, rise: v.map(q => q[0]).sort((a, b) => b - a)[Math.floor(ns.length / 2)], silent: mo < 0.3 && mf < 0.2, ok: str.every(q => q.ok) };
   }
 
   /* ---------- Guitarra simulada ---------- */

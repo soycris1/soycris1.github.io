@@ -92,17 +92,37 @@
     let k = 0, prev = 0; const low = F.filter(n => n.f === lo); if (F.length > 4 && low.length > 1) { low.forEach(n => n.g = 1); k = low.length; prev = 1; }
     for (; k < F.length; k++) { prev = Math.min(4, Math.max(prev + 1, F[k].f - lo + 1)); if (F.length - k > 4 - prev + 1) prev = Math.max(1, 4 - (F.length - k) + 1); F[k].g = prev; }
   }
-  // menos notas para empezar. 1: la primera de cada compás; 2: los golpes principales; 3: todo
-  function level(ev, bars, lv) {
-    if (lv >= 3) return ev; const seen = new Set(), out = [];
-    for (const e of ev) { const b = bars[e.bar], end = bars[e.bar + 1]?.t ?? b.t + 60 / b.bpm * b.n * 4 / b.d, q = (end - b.t) / b.n, k = (e.t - b.t) / q; if (lv === 1) { if (seen.has(e.bar)) continue; seen.add(e.bar); const n = { ...e.n.reduce((a, c) => a.m < c.m ? a : c) }; delete n.b; delete n.vib; delete n.hp; out.push({ ...e, n: [n] }); } else if (Math.abs(k - Math.round(k)) < 0.12 && Math.round(k) % 2 === 0) out.push(e); }
-    return out.length ? out : ev;
+  // cuatro versiones de lo mismo. Cada nivel contiene al anterior, en los mismos trastes, así que nada de lo aprendido se desaprende.
+  // 1 Fácil: la nota que sostiene cada momento. 2 Medio: más ritmo y acordes de tres cuerdas. 3 Difícil: acordes completos y bends. 4 Pro: tal cual.
+  const LV = ['', 'Fácil', 'Medio', 'Difícil', 'Pro'];
+  function weigh(ev, bars) {
+    ev.forEach((e, i) => {
+      const b = bars[e.bar], end = bars[e.bar + 1]?.t ?? b.t + 60 / b.bpm * b.n * 4 / b.d, q = (end - b.t) / b.n, x = (e.t - b.t) / q, k = Math.round(x), on = Math.abs(x - k) < 0.12, half = Math.abs(x * 2 - Math.round(x * 2)) < 0.2, mid = b.d === 8 && b.n % 3 === 0 ? 3 : b.n % 2 ? 0 : b.n / 2, p = ev[i - 1], nx = ev[i + 1], key = y => y.n.map(n => n.m).join(), hi = y => Math.max(...y.n.map(n => n.m));
+      let w = on ? (k % b.n === 0 ? 4 : mid && k % mid === 0 ? 3 : 2) : half ? 0.9 : 0; w += Math.min(1.5, (nx ? nx.t - e.t : e.d) / q * 0.8) + Math.min(1, e.d / q * 0.4);
+      if (!p || key(p) !== key(e)) w += e.n.length > 2 ? 2 : 0.5; if (p && nx && e.n.length === 1 && (hi(e) > hi(p) && hi(e) > hi(nx) || hi(e) < hi(p) && hi(e) < hi(nx))) w += 0.5; if (e.n.some(n => n.b)) w += 1;
+      if (e.n.every(n => n.x)) w -= 4; if (e.n[0].gr) w -= 5; if (e.n[0].hp || e.n[0].sl) w -= 0.4; const c = e.n[0].c; if (c) w += (c - 80) / 25; e.w = w; e.q = q;
+    });
+  }
+  function grades(ev, bars) {
+    weigh(ev, bars); const keep = new Set(), out = [null], ord = ev.map((e, i) => i).sort((a, b) => ev[b].w - ev[a].w || a - b);
+    // [separación mínima en segundos, en pulsos]
+    for (const [lv, sec, bt] of [[1, 0.8, 1], [2, 0.4, 0.5], [3, 0.19, 0.25]]) {
+      for (const i of ord) { if (keep.has(i) || ev[i].w < (lv < 3 ? -1 : -3)) continue; const gap = Math.max(sec, bt * ev[i].q) * 0.88; let ok = true; for (let j = i - 1; j >= 0 && ev[i].t - ev[j].t < gap && ok; j--) ok = !keep.has(j); for (let j = i + 1; j < ev.length && ev[j].t - ev[i].t < gap && ok; j++) ok = !keep.has(j); if (ok) keep.add(i); }
+      const E = [...keep].sort((a, b) => a - b).map(i => ({ ...ev[i], src: i, n: slim(ev[i], lv, ev[i - 1], keep.has(i - 1)) })); for (const e of E) { const f = e.n.filter(n => n.f).map(n => n.f); e.lo = f.length ? Math.min(...f) : 0; if (f.length && Math.max(...f) > e.hand + 3) { e.hand = Math.max(1, Math.max(...f) - 3); fingers(e.n, e.hand); } if (e.n.length < ev[e.src].n.length) e.sub = 1; e.d = Math.max(...e.n.map(n => n.d)); }
+      strokes(E, bars); out.push(E);
+    }
+    out.push(ev); const sig = E => E.map(e => e.t.toFixed(3) + e.n.map(n => `${n.s}.${n.f}${n.b || ''}${n.vib || ''}${n.hp || ''}`)).join(' '), S = out.map((E, i) => i ? sig(E) : ''), have = [1, 2, 3, 4].filter(l => l === 4 || S[l] !== S[l + 1]);
+    return { ev: out, have };
+  }
+  function slim(e, lv, prev, linked) {
+    let ns = [...e.n].sort((a, b) => a.m - b.m); if (lv < 3 && ns.some(n => !n.x)) ns = ns.filter(n => !n.x); if (lv === 1) ns = [ns.length === 2 && ns[1].m - ns[0].m !== 7 ? ns[1] : ns[0]]; else if (lv === 2 && ns.length > 3) ns = ns.slice(0, 3);
+    return ns.map(n => { const o = { ...n }; delete o.vib; delete o.gr; if (lv < 3) { delete o.pm; if (o.b) { const u = Math.round(o.b / 100); if (o.f + u <= 22) { o.f += u; o.m += u; } delete o.b; delete o.pre; } } if (lv < 3 || !linked) { delete o.hp; delete o.sl; } return o; });
   }
   // partes para aprender: secciones del archivo o de 2 a 4 compases; las que se repiten igual se estudian una sola vez
   function parts(ev, bars, len) {
-    const cnt = bars.map(() => 0); ev.forEach(e => cnt[e.bar]++); const out = [], sig = new Set(), end = i => bars[i]?.t ?? len; let i = 0, rep = 0;
-    while (i < bars.length) { if (!cnt[i]) { i++; continue; } let j = i + 1, n = cnt[i]; while (j < bars.length && j - i < 4 && n + cnt[j] <= 26 && !bars[j].sec) n += cnt[j++]; if (j === bars.length - 1 && cnt[j]) j++; while (j - 1 > i && !cnt[j - 1]) j--; const a = bars[i].t, b = end(j), q = (b - a) / (j - i), k = ev.filter(e => e.t >= a - 0.01 && e.t < b - 0.01).map(e => Math.round((e.t - a) / q * 16) + ':' + e.n.map(x => x.s + '.' + x.f).join('+')).join(' ') + '|' + (j - i); if (sig.has(k)) rep++; else { sig.add(k); out.push({ i, j: j - 1, a, b, n }); } i = j; }
-    return { list: out, rep };
+    const cnt = bars.map(() => 0); ev.forEach(e => cnt[e.bar]++); const out = [], every = [], sig = new Map(), end = i => bars[i]?.t ?? len; let i = 0, rep = 0;
+    while (i < bars.length) { if (!cnt[i]) { i++; continue; } let j = i + 1, n = cnt[i]; while (j < bars.length && j - i < 4 && n + cnt[j] <= 26 && !bars[j].sec) n += cnt[j++]; if (j === bars.length - 1 && cnt[j]) j++; while (j - 1 > i && !cnt[j - 1]) j--; const a = bars[i].t, b = end(j), q = (b - a) / (j - i), k = ev.filter(e => e.t >= a - 0.01 && e.t < b - 0.01).map(e => Math.round((e.t - a) / q * 16) + ':' + e.n.map(x => x.s + '.' + x.f).join('+')).join(' ') + '|' + (j - i); if (sig.has(k)) rep++; else { sig.set(k, out.length); out.push({ i, j: j - 1, a, b, n, sec: bars[i].sec || '' }); } every.push({ a, b, ref: sig.get(k) }); i = j; }
+    return { list: out, rep, every };
   }
   // deja una pista lista para tocar: digitación, octava y grupos
   function prepare(song, i, easy) {
@@ -163,5 +183,5 @@ const OWN = [
       const r = LOW[roots[k % roots.length]]; for (let j = 0; j < 4; j++) { if (o.lv > 1 || j % 2 === 0) bass.push({ t: t + j * q, d: q * 0.8, m: r, v: 0.6 }); dr.push({ t: t + j * q, d: 0.1, m: j % 2 ? 38 : 36, v: 0.6 }); for (const e of [0, 0.5]) dr.push({ t: t + (j + e) * q, d: 0.1, m: 42, v: e ? 0.25 : 0.4 }); } t += 4 * q; });
     return done({ id: o.id, title: o.title, artist: '', own: o, bars, len: t, tracks: [{ name: 'Guitarra', program: 27, tuning: STD, fing: true, notes }, { name: 'Bajo', program: 33, tuning: STD, fing: false, notes: bass }, { name: 'Batería', program: 0, drum: true, tuning: STD, fing: true, notes: dr }] });
   }
-  root.PuaSongs = { STD, voicing, finger, readMidi, readScore, prepare, own, OWN, EX, PATH, level, parts, fingers, intoRange };
+  root.PuaSongs = { STD, voicing, finger, readMidi, readScore, prepare, own, OWN, EX, PATH, LV, grades, parts, fingers, intoRange };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
