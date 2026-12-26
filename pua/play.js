@@ -3,8 +3,8 @@
 window.PuaPlay = function (app) {
   'use strict';
   const S = window.PuaSongs, P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], { COL, nm, store } = app, esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const opt = Object.assign({ wait: true, speed: 0.7, view: 'road', back: 0.5, guide: false, metro: false, easy: false, unsure: false }, store.get('play', {})), lat = () => store.get('lat', 0.02);
-  let song = null, part = null, ti = 0, ev = [], on = false, anchorC = 0, anchorS = 0, froze = false, loop = null, cur = 0, sched = {}, robot = false, timer = 0, flash = null, sel = null, wrongs = 0, frozeAt = 0, startS = 0, bendWait = null, W = 0, H = 0;
+  const ALL = [...S.OWN, ...S.EX], opt = Object.assign({ hand: true, ramp: true, wait: true, speed: 0.7, view: 'road', back: 0.5, guide: false, metro: false, easy: false, unsure: false }, store.get('play', {})), lat = () => store.get('lat', 0.02);
+  let song = null, part = null, ti = 0, ev = [], on = false, anchorC = 0, anchorS = 0, froze = false, loop = null, cur = 0, sched = {}, robot = false, timer = 0, flash = null, sel = null, wrongs = 0, C = null, lvl = 3, frozeAt = 0, startS = 0, bendWait = null, W = 0, H = 0;
   const ctx = () => app.ctx(), pos = (c = ctx().currentTime) => froze ? anchorS : anchorS + (c - anchorC) * opt.speed, beat = i => { const b = song.bars[Math.max(0, i)]; return song.rec ? (barEnd(Math.max(0, i)) - b.t) / b.n : 60 / b.bpm * 4 / b.d; }, barEnd = i => song.bars[i + 1]?.t ?? song.len;
 
   /* ---------- Biblioteca ---------- */
@@ -14,8 +14,12 @@ window.PuaPlay = function (app) {
   const rec = window.PuaRec({}); let mixd = null, au = null, mixT = 0;
   const stars = n => `<span class="stars" aria-label="${n} de 3 estrellas">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`, best = () => store.get('best', {});
   async function library() {
-    const b = best(), row = (id, t, sub, mine) => `<li><button class="song" data-id="${esc(id)}"><b>${esc(t)}</b><span class="soft">${esc(sub)}</span></button>${b[id] ? `<span class="soft">${b[id].pc}%</span>${stars(b[id].st)}` : ''}${mine ? `<button class="del" data-del="${esc(id)}" aria-label="Borrar ${esc(t)}">Borrar</button>` : ''}</li>`;
-    $('#own').innerHTML = S.OWN.map(o => row(o.id, o.title, o.what)).join('');
+    const cs = store.get('course', {}), prog = id => { const c = Object.entries(cs).find(([k]) => k.startsWith(id + ':'))?.[1]; return c && c.pc > 0 && c.pc < 100 ? `<span class="soft">Vas al ${c.pc}%</span>` : ''; };
+    const b = best(), row = (id, t, sub, mine, now) => `<li${now ? ' class="now"' : ''}><button class="song" data-id="${esc(id)}"><b>${esc(t)}</b><span class="soft">${esc(sub)}</span></button>${prog(id)}${b[id] ? `<span class="soft">${b[id].pc}%</span>${stars(b[id].st)}` : ''}${mine ? `<button class="del" data-del="${esc(id)}" aria-label="Borrar ${esc(t)}">Borrar</button>` : ''}</li>`;
+const nextId = S.PATH.flatMap(u => u[1]).find(id => !(b[id]?.pc >= 80)), O = Object.fromEntries(S.OWN.map(o => [o.id, o]));
+    $('#own').innerHTML = S.PATH.map(([t, ids], k) => { const done = ids.filter(id => b[id]?.pc >= 80).length; return `<details class="unit" ${ids.includes(nextId) || !nextId && !k ? 'open' : ''}><summary><b>${k + 1}. ${esc(t)}</b><span class="soft">${done === ids.length ? 'Completa' : `${done} de ${ids.length}`}</span></summary><ul>${ids.map(id => row(id, O[id].title, O[id].what, 0, id === nextId)).join('')}</ul></details>`; }).join('');
+    $('#own').innerHTML += `<details class="unit"><summary><b>Técnica diaria</b><span class="soft">5 minutos antes de tocar</span></summary><ul>${S.EX.map(o => row(o.id, o.title, o.what)).join('')}</ul></details>`;
+    $('#go-next').hidden = !nextId; if (nextId) { $('#go-next').dataset.id = nextId; $('#go-next').textContent = `${Object.keys(b).some(k => O[k]) ? 'Seguir' : 'Empezar'}: ${O[nextId].title}`; }
     const m = (await all()).sort((a, b) => b.added - a.added); $('#minec').hidden = !m.length; $('#mine').innerHTML = m.map(s => row(s.id, s.title, [s.rec ? 'Grabación' : '', s.artist, `${Math.floor(s.len / 60)}:${String(Math.round(s.len % 60)).padStart(2, '0')}`, s.rec ? `${Math.round(s.rec.bpm)} pulsos por minuto` : `${s.tracks.length} ${s.tracks.length === 1 ? 'pista' : 'pistas'}`].filter(Boolean).join(', '), 1)).join('');
   }
   let atp; const alpha = () => atp ||= new Promise((r, x) => { const s = document.createElement('script'); s.src = 'alphaTab.min.js'; s.onload = () => r(window.alphaTab); s.onerror = () => { atp = null; x(new Error('No cargó el lector de Guitar Pro. Revisa tu conexión')); }; document.head.append(s); });
@@ -59,10 +63,11 @@ window.PuaPlay = function (app) {
   }
   $('#file').onchange = e => { const f = e.target.files[0]; if (f) add(f); e.target.value = ''; };
   const drop = $('#t-canciones'); drop.ondragover = e => e.preventDefault(); drop.ondrop = e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) add(f); };
+  $('#go-next').onclick = e => open(S.own(ALL.find(x => x.id === e.target.dataset.id)));
   $('#lib').onclick = async e => {
     const d = e.target.closest('[data-del]'), b = e.target.closest('[data-id]');
     if (d) { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = '¿Seguro?'; setTimeout(() => { delete d.dataset.sure; d.textContent = 'Borrar'; }, 3000); return; } await del(d.dataset.del); return library(); }
-    if (b) { const id = b.dataset.id, o = S.OWN.find(x => x.id === id); open(o ? S.own(o) : (await all()).find(x => x.id === id)); }
+    if (b) { const id = b.dataset.id, o = ALL.find(x => x.id === id); open(o ? S.own(o) : (await all()).find(x => x.id === id)); }
   };
 
   /* ---------- Abrir ---------- */
@@ -72,14 +77,21 @@ window.PuaPlay = function (app) {
   }
   function tracks() { const T = $('#strack'), s = song; T.replaceChildren(...s.tracks.map((t, i) => t.drum ? null : new Option(t.auto === 'ch' ? 'Acordes' : `${t.name} (${t.count} notas)`, i)).filter(Boolean)); T.value = ti = Math.min(ti, s.tracks.length - 1); T.hidden = T.options.length < 2 || !!s.own; }
   function load() {
-    const tk = song.tracks[ti], view = tk.auto === 'gt' && !opt.unsure ? { ...song, tracks: song.tracks.map((t, i) => i === ti ? { ...t, notes: t.notes.filter(n => n.c >= 68) } : t) } : song; $('#unsure').hidden = tk.auto !== 'gt'; part = S.prepare(view, ti, opt.easy); ev = part.ev; if (song.rec?.nudge) for (const e of ev) { e.t += song.rec.nudge; for (const n of e.n) n.t += song.rec.nudge; } app.neckTo(Math.max(12, part.maxFret + 1)); const w = [];
+    const tk = song.tracks[ti], view = tk.auto === 'gt' && !opt.unsure ? { ...song, tracks: song.tracks.map((t, i) => i === ti ? { ...t, notes: t.notes.filter(n => n.c >= 68) } : t) } : song; $('#unsure').hidden = tk.auto !== 'gt'; part = S.prepare(view, ti, opt.easy); C = null; lvl = 3; ev = part.ev; if (song.rec?.nudge) for (const e of ev) { e.t += song.rec.nudge; for (const n of e.n) n.t += song.rec.nudge; } app.neckTo(Math.max(12, part.maxFret + 1)); const w = [];
     if (part.moved) w.push(`Subí o bajé esta pista ${Math.abs(part.moved / 12)} ${Math.abs(part.moved) === 12 ? 'octava' : 'octavas'} para que quepa en la guitarra.`); if (part.guessed) w.push(tk.auto ? 'Notas detectadas de oído: puede haber errores. Con una partitura quedan exactas.' : 'El archivo no dice en qué cuerda va cada nota: elegí la posición más cómoda.');
-    const tn = part.tuning, off = tn.map((m, i) => m - S.STD[i]); if (off.some(Boolean)) w.push(off.every(x => x === off[0]) ? `Va ${Math.abs(off[0])} ${Math.abs(off[0]) === 1 ? 'semitono' : 'semitonos'} ${off[0] < 0 ? 'abajo' : 'arriba'}: ${off[0] > 0 ? 'usa capo en el traste ' + off[0] : 'baja todas las cuerdas'}.` : 'Usa otra afinación: ' + tn.map((m, i) => off[i] ? `cuerda ${i + 1} a ${nm(m)}` : '').filter(Boolean).join(', ') + '.');
-    app.tuning(tn); $('#snote').textContent = w.join(' '); $('#snote').hidden = !w.length; clear(0); seek(0); ui();
+    if (song.own?.tip) w.push(song.own.tip); const tn = part.tuning, off = tn.map((m, i) => m - S.STD[i]); if (off.some(Boolean)) w.push(off.every(x => x === off[0]) ? `Va ${Math.abs(off[0])} ${Math.abs(off[0]) === 1 ? 'semitono' : 'semitonos'} ${off[0] < 0 ? 'abajo' : 'arriba'}: ${off[0] > 0 ? 'usa capo en el traste ' + off[0] : 'baja todas las cuerdas'}.` : 'Usa otra afinación: ' + tn.map((m, i) => off[i] ? `cuerda ${i + 1} a ${nm(m)}` : '').filter(Boolean).join(', ') + '.');
+    app.tuning(tn); $('#snote').textContent = w.join(' '); $('#snote').hidden = !w.length; clear(0); seek(0); if (song.own?.seq) { loop = { i: 0, j: song.bars.length - 1, a: 0, b: song.len }; } $('#divbox').hidden = !song.own?.seq; if (song.own?.seq) $('#o-div').value = song.own.div; ui();
   }
-  function clear(from, to = Infinity) { for (const e of ev) if (e.t >= from - 0.01 && e.t < to) { e.hit = null; e.dt = null; e.bend = null; e.bad = 0; } }
+  function clear(from, to = Infinity) { for (const e of ev) if (e.t >= from - 0.01 && e.t < to) { e.hit = null; e.dt = null; e.bend = null; e.bad = 0; e.got = null; } }
   function seek(t) { anchorS = t; if (ctx()) anchorC = ctx().currentTime; cur = ev.findIndex(e => e.t >= t - 0.02); if (cur < 0) cur = ev.length; sched = {}; next(); }
-  function next() { while (cur < ev.length && ev[cur].hit !== null) cur++; const e = ev[cur]; app.goal(e && (on || !loop || e.t < loop.b) ? e.n.map(n => ({ s: n.s, f: n.f })) : []); }
+function next() { while (cur < ev.length && ev[cur].hit !== null) cur++; const e = ev[cur], show = e && (on || !loop || e.t < loop.b); app.goal(show ? e.n.map(n => ({ s: n.s, f: n.f, g: n.g })) : [], show && e.n.length > 2 ? [1, 2, 3, 4, 5, 6].filter(s => !e.n.some(n => n.s === s)) : []); hint(show ? e : null); app.hand(opt.hand ? (show ? e.n : ev.length && !e ? [] : []) : null, (e || ev[ev.length - 1])?.hand || 1); }
+  const after = e => { const x = ev[ev.indexOf(e) + 1]; if (!x) return ''; const same = x.n.length === e.n.length && x.n.every((n, i) => n.m === e.n[i].m); return '  ·  sigue ' + (same ? 'igual' : x.n.length > 1 ? name(x) || 'otro acorde' : x.n[0].f ? `cuerda ${x.n[0].s}, traste ${x.n[0].f}` : `cuerda ${x.n[0].s} al aire`); };
+  // qué pisar, en palabras
+  function hint(e) {
+    const h = $('#hint'); if (!e) return void (h.textContent = ''); const F = e.n.filter(n => n.f).sort((a, b) => a.g - b.g), D = ['', 'índice', 'medio', 'anular', 'meñique'], pl = n => `cuerda ${n.s}, traste ${n.f}`;
+    if (e.n.length === 1) { const n = e.n[0]; const nx = after(e); h.textContent = (e.st ? (e.st === '↓' ? '↓ ' : '↑ ') : '') + (n.x ? `Cuerda ${n.s} apagada` : n.f ? `${pl(n)[0].toUpperCase() + pl(n).slice(1)}, con el ${D[n.g]}${n.b ? '. Empújala' : n.vib ? '. Con vibrato' : n.hp ? '. Ligada, sin púa' : n.pm ? '. Apagada' : ''}` : `Cuerda ${n.s} al aire${n.pm ? ', apagada' : ''}`) + nx; return; }
+    const by = {}; F.forEach(n => (by[n.g] ||= []).push(n)); const mute = e.n.length > 2 ? [6, 5, 4, 3, 2, 1].filter(s => !e.n.some(n => n.s === s)) : []; let t = Object.entries(by).map(([k, v]) => v.length > 1 ? `${D[k]}: cejilla en el traste ${v[0].f}` : `${D[k]}: ${pl(v[0])}`).join('  ·  '); if (!t) t = 'Todas al aire'; if (mute.length) t += `  ·  no toques la ${mute.join(' ni la ')}`; h.textContent = (e.st || '') + ' ' + t[0].toUpperCase() + t.slice(1) + after(e);
+  }
 
   /* ---------- Reproducir ---------- */
   async function play(rob) {
@@ -108,25 +120,32 @@ window.PuaPlay = function (app) {
       if (opt.metro) { sched.b ??= beats(); run('m', sched.b, hz, p, b => app.click(at(b.t), b.one)); }
       if (robot) run('r', ev, hz, p, e => { const late = (Math.random() - 0.5) * 0.03, off = Math.random() < robotMiss; e.n.forEach((n, k) => app.sim(n.s, n.f + (off && e.n.length === 1 ? 1 : 0), Math.max(c + 0.005, at(e.t) + late + k * 0.006), { dur: Math.min(2.2, n.d / opt.speed + 0.15), vel: 0.5 + Math.random() * 0.3, cents: (part.tuning[n.s - 1] - P.OPEN[n.s - 1]) * 100, bend: n.b ? x => n.b * Math.min(1, Math.max(0, (x - 0.15) / 0.2)) : n.vib ? x => x < 0.25 ? 0 : 20 * Math.sin(34 * x) : undefined }, e.n.length)); });
     }
-    if (loop ? p >= loop.b : p > song.len + 0.4 || (opt.wait && cur >= ev.length && p > song.len - 0.05)) { if (loop) { lapse(); clear(loop.a, loop.b); app.hush(); froze = false; count(loop.a); } else end(); }
+    if (loop ? p >= loop.b : p > song.len + 0.4 || (opt.wait && cur >= ev.length && p > song.len - 0.05)) { if (loop) { lapse(); if (C) { if (turn() === 'end') return; } else if (opt.ramp && !$('#rampbox').hidden) { const s = stat(loop.a, loop.b); if (s.pc >= 85 && opt.speed < 1.5) { opt.speed = Math.round((opt.speed + 0.05) * 100) / 100; keep(); ui(); $('#lap').textContent += '. Subo 5%'; } } clear(loop.a, loop.b); app.hush(); froze = false; count(loop.a); } else end(); }
   }
   let robotMiss = 0.04;
   const inRange = e => !loop || (e.t >= loop.a - 0.01 && e.t < loop.b - 0.01), beats = () => song.bars.flatMap((b, i) => Array.from({ length: b.n }, (_, k) => ({ t: b.t + k * beat(i), one: !k })));
   function run(k, list, hz, p, f) { let i = sched[k]; if (i === undefined) { i = list.findIndex(n => n.t >= p - 0.02); if (i < 0) i = list.length; } while (i < list.length && list[i].t <= hz) f(list[i++]); sched[k] = i; }
 
   /* ---------- Comparar con lo que tocas ---------- */
+  // dónde cae una nota: donde se espera o, si no, lo más cerca de la mano
+  function spot(m) { const e = ev[Math.min(cur, ev.length - 1)], g = e?.n.find(n => n.m === m); if (g) return { s: g.s, f: g.f }; let b = null, bd = 1e9; part.tuning.forEach((o, i) => { const f = m - o; if (f < 0 || f > 24) return; const d = f ? Math.abs(f - (e?.hand || 1) - 1) : 2; if (d < bd) { bd = d; b = { s: i + 1, f }; } }); return b; }
+  // con el ratón o el dedo en el mástil: un acorde se arma nota por nota
+  function touch(s, f) {
+    if (!on) return app.played([{ s, f }], null); const e = ev[cur], c = ctx().currentTime, m = part.tuning[s - 1] + f, k = e && inRange(e) && (froze || Math.abs(pos(c) - e.t) < 0.3 * opt.speed) ? e.n.findIndex(n => n.m === m && (e.n.length === 1 || n.s === s)) : -1;
+    if (k < 0) return app.played([{ s, f }], e && froze ? false : null); if (e.n.length === 1) return app.played([{ s, f }], true); (e.got ||= new Set()).add(k); app.played(e.n.filter((n, i) => e.got.has(i)).map(n => ({ s: n.s, f: n.f })), true, 1e5); if (e.got.size === e.n.length) { hit(e, c); app.played(e.n.map(n => ({ s: n.s, f: n.f })), true, 700); } else say(`Van ${e.got.size} de ${e.n.length}`, 'good');
+  }
   function hear(kind, e) {
-    if (!on || !ev.length) return; const L = robot || app.sim_() ? 0 : lat();
+    if (!on || !ev.length) return; const clicking = app.sim_() && !robot, L = robot || app.sim_() ? 0 : lat();
     if (kind === 'onset') { const x = near(e.t - L, 1); e.x = x; if (x && x.n.length > 1 && x.strum === undefined) { x.strum = null; x.sdt = dt(x, e.t - L); } if (x && x.n.length === 1 && x.n[0].x) hit(x, e.t - L); return; }
     const tt = e.on ?? e.t; if (tt === undefined) return; const T = tt - L;
     if (kind === 'note') {
       const x = near(T, 0, y => y.n.length === 1 ? y.n[0].m === e.midi || Math.abs((y.n[0].pre || 0) / 100 + y.n[0].m - e.midi) < 0.1 || (y.n[0].hm && (e.midi - y.n[0].m) % 12 === 0) : false);
-      if (x) { e.hitEv = x; return hit(x, T, e); } const y = near(T); if (y && y.n.length === 1) e.doubt = y;
+      const at1 = spot(e.midi); if (x) { e.hitEv = x; if (!clicking) app.played([at1], true, 0, e); return hit(x, T, e); } if (clicking && ev[cur]?.n.length > 1) return; if (at1 && !clicking && !(ev[cur]?.n.length > 1 && near(T))) app.played([at1], null, 0, e); const y = near(T); if (y && y.n.length === 1) e.doubt = y;
     }
-    if (kind === 'probe' && e.midi === null) { const x = near(T, 0, y => y.n.length === 1); if (x && app.det().rose(x.n[0].m) > 1.6) hit(x, T); }
+    if (kind === 'probe' && e.midi === null) { const x = near(T, 0, y => y.n.length === 1); if (x && app.det().rose(x.n[0].m) > 1.6) { app.played([spot(x.n[0].m)], true, 500); hit(x, T); } }
     // antes de decir que fallaste, revisa si tu nota sí sonó mezclada con otras cuerdas
     if ((kind === 'probe' || kind === 'end') && e.doubt) { const y = e.doubt; e.doubt = null; if (y.hit === null) { if (kind === 'probe' && app.det().rose(y.n[0].m) > 1.6) hit(y, T); else if (kind === 'probe') wrong(y, e.midi); else setTimeout(() => { if (on && y.hit === null) wrong(y, e.midi); }, 90); } }
-    if (kind === 'chord') { const x = near(T, 0, y => y.n.length > 1); if (!x) return; const r = P.fits(ms(x), e), ok = r.ok; x.strum = ok; if (ok) hit(x, T); else if (opt.wait) { x.strum = undefined; x.bad++; wrongs++; say(missing(r), 'bad'); } }
+    if (kind === 'chord') { if (clicking) return; const x = near(T, 0, y => y.n.length > 1); if (!x) return; const r = P.fits(ms(x), e), ok = r.ok; app.played(x.n.map(n => ({ s: n.s, f: n.f, ok: ok || !r.miss.includes(pc(n.m)) })), ok, 900); x.strum = ok; if (ok) hit(x, T); else if (opt.wait) { x.strum = undefined; x.bad++; wrongs++; say(missing(r), 'bad'); } }
     if (kind === 'end' && e.hitEv?.n[0].b && !e.hitEv.bend) { const b = P.bendOf(e), v = app.verdict(e.hitEv.n[0].b, b); e.hitEv.bend = v; say(v.text, v.ok ? 'good' : 'late'); }
   }
   // tiempo de canción que corresponde a un instante; el evento pendiente más cercano
@@ -143,43 +162,65 @@ window.PuaPlay = function (app) {
     if (opt.wait) say(x.n.length > 1 ? name(x) || 'Bien' : 'Bien', 'good'); else say(a < 0.05 ? 'Justo' : x.dt > 0 ? 'Tarde' : 'Temprano', a < 0.05 ? 'good' : 'late');
     if (froze) { froze = false; au = null; anchorC = ctx().currentTime; anchorS = Math.max(anchorS, x.t); } next();
   }
-  function wrong(x, m) { if (x.last && performance.now() - x.last < 150) return; x.last = performance.now(); x.bad++; wrongs++; say(`Tocaste ${nm(m)}, va ${nm(x.n[0].m)}`, 'bad'); }
+  function wrong(x, m) { if (x.last && performance.now() - x.last < 150) return; x.last = performance.now(); const w = spot(m); if (w) app.played([w], false, 700); x.bad++; wrongs++; say(`Tocaste ${nm(m)}, va ${nm(x.n[0].m)}`, 'bad'); }
   function say(t, k) { flash = { t, k, at: performance.now() }; const f = $('#feed'); f.textContent = t; f.dataset.k = k; }
 const names = new Map(); function name(x) { if (x.n.length < 2) return ''; const k = ms(x).join(); if (!names.has(k)) names.set(k, P.chordName(ms(x))); return names.get(k); }
 
   /* ---------- Final ---------- */
   function stat(a, b) { const E = ev.filter(e => e.t >= a - 0.01 && e.t < b); const got = E.reduce((s, e) => s + (e.hit || 0), 0), d = E.filter(e => e.dt != null).map(e => e.dt * 1000); return { n: E.length, pc: E.length ? Math.round(100 * got / E.length) : 0, off: d.length > 3 ? Math.round(P.median(d)) : null }; }
   function lapse() { const s = stat(loop.a, loop.b); $('#lap').textContent = `Última vuelta: ${s.pc}%`; }
-  function end() {
+  function end(title) {
     const A = startS, s = stat(A, Infinity), whole = A < 0.05, st = s.pc >= 95 ? 3 : s.pc >= 80 ? 2 : s.pc >= 60 ? 1 : 0, demo = robot; on = false; clearInterval(timer); app.hush(); app.listen(false); froze = false;
     const B = song.bars.map((b, i) => ({ i, ...stat(b.t, barEnd(i)) })).filter(b => b.n && song.bars[b.i].t >= A - 0.01), w = B.length ? B.reduce((a, b) => b.pc < a.pc ? b : a) : null, bends = ev.filter(e => e.bend);
     if (!demo && whole) { const b = best(), id = song.id; if (!b[id] || s.pc > b[id].pc) { b[id] = { pc: s.pc, st }; store.set('best', b); } }
-    $('#rtitle').textContent = demo ? `Demostración: ${s.pc}%` : s.pc >= 95 ? 'La tienes' : s.pc >= 80 ? 'Muy bien' : s.pc >= 60 ? 'Va saliendo' : 'Hay que ir más lento';
+    $('#rtitle').textContent = title && !demo ? title : demo ? `Demostración: ${s.pc}%` : s.pc >= 95 ? 'La tienes' : s.pc >= 80 ? 'Muy bien' : s.pc >= 60 ? 'Va saliendo' : 'Hay que ir más lento';
     const L = [`Acertaste ${s.pc}% de ${s.n} golpes${opt.wait ? ', con la canción esperándote' : ` al ${Math.round(opt.speed * 100)}% de velocidad`}.`]; if (s.off !== null) L.push(Math.abs(s.off) < 25 ? 'Tu ritmo va centrado.' : `Vas unos ${Math.abs(s.off)} ms ${s.off > 0 ? 'tarde' : 'temprano'}.`); if (bends.length) L.push(`Bends afinados: ${bends.filter(e => e.bend.ok).length} de ${bends.length}.`); if (w && w.pc < 100) L.push(`Tu compás más débil es el ${w.i + 1}, con ${w.pc}%.`); if (demo) L.push('La tocó la guitarra simulada, a propósito con algún error.');
     $('#rtext').textContent = L.join(' '); $('#rstars').innerHTML = stars(st); const weak = $('#rweak'); weak.hidden = !w || w.pc === 100; weak.onclick = () => { loop = { a: song.bars[w.i].t, b: barEnd(w.i), i: w.i, j: w.i }; opt.speed = Math.max(0.4, Math.min(opt.speed, 0.6)); keep(); $('#report').hidden = true; seek(loop.a); play(); };
-    const fix = $('#rfix'); fix.hidden = demo || app.sim_() || s.off === null || Math.abs(s.off) < 35; fix.onclick = () => { store.set('lat', Math.max(-0.05, Math.min(0.35, lat() + s.off / 1000))); fix.hidden = true; $('#rtext').textContent += ' Listo: ya descuento ese retraso.'; };
+    const P1 = S.PATH.flatMap(u => u[1]), ni = song.own ? P1[P1.indexOf(song.id) + 1] : null, nx = $('#rnext'); nx.hidden = !ni || demo || s.pc < 80; nx.onclick = () => open(S.own(ALL.find(o => o.id === ni))); const fix = $('#rfix'); fix.hidden = demo || app.sim_() || s.off === null || Math.abs(s.off) < 35; fix.onclick = () => { store.set('lat', Math.max(-0.05, Math.min(0.35, lat() + s.off / 1000))); fix.hidden = true; $('#rtext').textContent += ' Listo: ya descuento ese retraso.'; };
     $('#report').hidden = false; seek(A); app.goal([]); ui(); $('#rtitle').focus();
   }
 
   /* ---------- Controles ---------- */
-  const keep = () => store.set('play', opt);
+  /* ---------- Paso a paso: sube o baja de nivel según aciertas ---------- */
+  function course() {
+    stop(); $('#report').hidden = true; const { list, rep } = S.parts(part.ev, song.bars, song.len), key = song.id + ':' + ti + (opt.easy ? 'e' : ''), sv = store.get('course', {})[key] || {}, same = (a, b) => a.length === b.length;
+    const inA = (E, x) => E.filter(e => e.t >= x.a - 0.01 && e.t < x.b - 0.01), L1 = S.level(part.ev, song.bars, 1), L2 = S.level(part.ev, song.bars, 2), T = [];
+    list.forEach((x, k) => { const n = inA(part.ev, x).length, n1 = inA(L1, x).length, n2 = inA(L2, x).length, st = []; if (n1 < n * 0.7) st.push({ lv: 1, wait: 1, sp: 0.7, say: 'Solo el primer golpe de cada compás' }); if (n2 < n * 0.85 && n2 > n1) st.push({ lv: 2, wait: 1, sp: 0.7, say: 'Los golpes principales' }); st.push({ lv: 3, wait: 1, sp: 0.7, say: 'Todas las notas. Te espero' }, { lv: 3, wait: 0, sp: 0.6, say: 'Sin que te espere, lento' }, { lv: 3, wait: 0, sp: 0.8, say: 'Un poco más rápido' }, { lv: 3, wait: 0, sp: 1, say: 'A velocidad real' }); st.forEach((q, i) => T.push({ ...q, part: k + 1, of: list.length, i: x.i, j: x.j, a: x.a, b: x.b, no: i + 1, tot: st.length })); if (k) T.push({ lv: 3, wait: 0, sp: 0.8, say: 'Júntala con la parte anterior', part: k + 1, of: list.length, i: list[k - 1].i, j: x.j, a: list[k - 1].a, b: x.b, join: 1 }); });
+    if (list.length > 1) for (const sp of [0.8, 1]) T.push({ lv: 3, wait: 0, sp, say: sp < 1 ? 'Toda, un poco lenta' : 'Toda, a velocidad real', all: 1, i: 0, j: song.bars.length - 1, a: 0, b: song.len });
+    C = { T, key, k: Math.min(sv.k || 0, T.length - 1), fails: 0, rep }; if (sv.pc === 100) C.k = 0; stepIn(); ui(); play();
+  }
+  function stepIn() { const x = C.T[C.k]; lvl = x.lv; ev = S.level(part.ev, song.bars, lvl); opt.wait = !!x.wait; opt.speed = x.sp; loop = { a: x.a, b: x.b, i: x.i, j: x.j }; clear(0); C.fails = 0; $('#ctext').innerHTML = `<b>${x.all ? 'Toda la canción' : `Parte ${x.part} de ${x.of}`}</b><span>${esc(x.say)}${x.all || x.join ? '' : ` (${x.no} de ${x.tot})`}</span>`; $('#cbar i').style.width = 100 * C.k / C.T.length + '%'; ui(); }
+  function saveC(pc) { const a = store.get('course', {}); a[C.key] = { k: C.k, pc: pc ?? Math.round(100 * C.k / C.T.length) }; store.set('course', a); }
+  function turn() {
+    const s = stat(loop.a, loop.b), x = C.T[C.k], need = x.wait ? 80 : 85;
+    if (s.pc >= need) { if (C.k === C.T.length - 1) { saveC(100); C = null; loop = null; startS = 0; ev = part.ev; lvl = 3; end('La aprendiste completa'); Object.assign(opt, store.get('play', {})); ui(); return 'end'; } C.k++; if (!robot) saveC(); stepIn(); coach(`Bien, ${s.pc}%. Ahora: ${C.T[C.k].say[0].toLowerCase() + C.T[C.k].say.slice(1)}`, 'good'); }
+    else { C.fails++; if (C.fails > 1 && s.pc < 60 && C.k > 0 && !C.T[C.k - 1].join) { C.k--; if (!robot) saveC(); stepIn(); coach(`Fue ${s.pc}%. Volvamos un paso atrás, sin prisa`, 'late'); } else coach(`Fue ${s.pc}%. Con ${need}% pasas al siguiente. Otra vez`, 'late'); }
+  }
+  function coach(t, k) { const c = $('#cmsg3'); c.textContent = t; c.dataset.k = k; }
+  function leaveC() { const was = on; stop(); C = null; lvl = 3; ev = part.ev; loop = null; Object.assign(opt, store.get('play', {})); clear(0); seek(0); ui(); return was; }
+  $('#bcourse').onclick = () => course(); $('#cexit').onclick = leaveC;
+  $('#cskip').onclick = () => { if (!C) return; const was = on, rb = robot; stop(); if (C.k < C.T.length - 1) C.k++; saveC(); stepIn(); seek(loop.a); coach('', ''); if (was) play(rb); };
+  $('#cback').onclick = () => { if (!C) return; const was = on, rb = robot; stop(); if (C.k) C.k--; saveC(); stepIn(); seek(loop.a); coach('', ''); if (was) play(rb); };
+  const keep = () => { if (!C) store.set('play', opt); };
+  const pct = () => `${Math.round(opt.speed * 100)}%${song ? `, ${Math.round(song.bars[barAt(Math.max(0, anchorS))].bpm * opt.speed)} por minuto` : ''}`;
   function ui() {
-    $('#bplay').textContent = on ? 'Pausa' : 'Tocar'; $('#bdemo').hidden = on || !app.sim_(); $('#bwait').classList.toggle('on', opt.wait); $('#bwait').setAttribute('aria-pressed', opt.wait); $('#bloop').classList.toggle('on', !!loop); $('#bloop').setAttribute('aria-pressed', !!loop); $('#loopx').hidden = !loop; if (loop) $('#loopt').textContent = loop.i === loop.j ? `Compás ${loop.i + 1}` : `Compases ${loop.i + 1} a ${loop.j + 1}`; else $('#lap').textContent = '';
-    $('#speed').value = Math.round(opt.speed * 100); $('#speedt').textContent = Math.round(opt.speed * 100) + '%'; $('#bview').textContent = opt.view === 'road' ? 'Ver tablatura' : 'Ver autopista'; $('#o-unsure').checked = opt.unsure; $('#backt').textContent = song?.rec ? 'Grabación' : 'Banda'; for (const k of ['guide', 'metro', 'easy']) $('#o-' + k).checked = opt[k]; $('#o-back').value = opt.back * 100;
+    $('#stage').classList.toggle('playing', on); $('#cbox').hidden = !C; $('#bcourse').hidden = !!C; $('#bloop').hidden = !!C; $('#bplay').textContent = on ? 'Pausa' : C ? 'Seguir' : 'Tocar'; $('#bdemo').hidden = on || !app.sim_(); $('#bwait').classList.toggle('on', opt.wait); $('#bwait').setAttribute('aria-pressed', opt.wait); $('#bloop').classList.toggle('on', !!loop); $('#bloop').setAttribute('aria-pressed', !!loop); $('#loopx').hidden = !loop || !!C; if (loop) $('#loopt').textContent = loop.i === loop.j ? `Compás ${loop.i + 1}` : `Compases ${loop.i + 1} a ${loop.j + 1}`; else $('#lap').textContent = '';
+    $('#speed').value = Math.round(opt.speed * 100); $('#speedt').textContent = pct(); $('#snote').hidden = !!C || !$('#snote').textContent; $('#rampbox').hidden = !loop || !!C || opt.wait; $('#o-ramp').checked = opt.ramp; $('#o-hand').checked = opt.hand; $('#bview').textContent = opt.view === 'road' ? 'Ver tablatura' : 'Ver autopista'; $('#o-unsure').checked = opt.unsure; $('#backt').textContent = song?.rec ? 'Grabación' : 'Banda'; for (const k of ['guide', 'metro', 'easy']) $('#o-' + k).checked = opt[k]; $('#o-back').value = opt.back * 100;
   }
   const again = f => { const was = on, r = robot; if (was) stop(); f(); keep(); ui(); if (was) play(r); };
   $('#bplay').onclick = () => on ? stop() : play(); $('#bdemo').onclick = () => play(true); $('#bback').onclick = () => close();
-  $('#bwait').onclick = () => again(() => opt.wait = !opt.wait); $('#speed').oninput = e => { const p = on ? pos() : 0; opt.speed = +e.target.value / 100; $('#speedt').textContent = e.target.value + '%'; if (on && !froze) { anchorS = p; anchorC = ctx().currentTime; if (song.rec) { app.hush(); au = null; } } keep(); };
+  $('#bwait').onclick = () => again(() => opt.wait = !opt.wait); $('#speed').oninput = e => { const p = on ? pos() : 0; opt.speed = +e.target.value / 100; $('#speedt').textContent = pct(); if (on && !froze) { anchorS = p; anchorC = ctx().currentTime; if (song.rec) { app.hush(); au = null; } } keep(); };
   $('#bview').onclick = () => { opt.view = opt.view === 'road' ? 'tab' : 'road'; keep(); ui(); };
   const setLoop = (i, j) => { i = Math.max(0, i); j = Math.min(song.bars.length - 1, Math.max(i, j)); loop = { i, j, a: song.bars[i].t, b: barEnd(j) }; }, barAt = t => { let i = 0; while (i + 1 < song.bars.length && song.bars[i + 1].t <= t + 0.01) i++; return i; };
   $('#bloop').onclick = () => again(() => { if (loop) loop = null; else { const i = barAt(anchorS); setLoop(i, i + 1); seek(loop.a); } });
   $('#lless').onclick = () => again(() => { setLoop(loop.i, Math.max(loop.i, loop.j - 1)); seek(loop.a); }); $('#lmore').onclick = () => again(() => { setLoop(loop.i, loop.j + 1); seek(loop.a); });
+  $('#o-ramp').onchange = e => { opt.ramp = e.target.checked; keep(); }; $('#o-hand').onchange = e => { opt.hand = e.target.checked; keep(); next(); }; $('#o-div').onchange = e => { stop(); const o = ALL.find(x => x.id === song.id), d = +e.target.value; open(S.own(o, d)); };
   $('#o-guide').onchange = e => again(() => opt.guide = e.target.checked); $('#o-metro').onchange = e => again(() => opt.metro = e.target.checked); $('#o-easy').onchange = e => { stop(); opt.easy = e.target.checked; keep(); load(); }; $('#o-unsure').onchange = e => { stop(); opt.unsure = e.target.checked; keep(); load(); }; $('#o-back').oninput = e => { opt.back = +e.target.value / 100; keep(); };
   $('#strack').onchange = e => { stop(); ti = +e.target.value; song.track = ti; loop = null; load(); if (!song.own) save(song); }; $('#ragain').onclick = () => { $('#report').hidden = true; loop = null; seek(0); play(); }; $('#rclose').onclick = () => $('#report').hidden = true;
-  const strip = $('#strip'); strip.onpointerdown = e => { strip.setPointerCapture(e.pointerId); const f = v => barAt(Math.max(0, Math.min(1, (v.clientX - strip.getBoundingClientRect().left) / strip.clientWidth)) * song.len), a = f(e); sel = { a, b: a }; strip.onpointermove = v => { const b = f(v); sel = { a, b }; }; strip.onpointerup = () => { strip.onpointermove = strip.onpointerup = null; const s = sel; sel = null; again(() => { if (s.a !== s.b) setLoop(Math.min(s.a, s.b), Math.max(s.a, s.b)); else if (loop) loop = null; seek(song.bars[Math.min(s.a, s.b)].t); }); }; };
-  strip.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); again(() => seek(song.bars[Math.max(0, Math.min(song.bars.length - 1, barAt(anchorS) + d))].t)); } };
+  const strip = $('#strip'); strip.onpointerdown = e => { if (C) return; strip.setPointerCapture(e.pointerId); const f = v => barAt(Math.max(0, Math.min(1, (v.clientX - strip.getBoundingClientRect().left) / strip.clientWidth)) * song.len), a = f(e); sel = { a, b: a }; strip.onpointermove = v => { const b = f(v); sel = { a, b }; }; strip.onpointerup = () => { strip.onpointermove = strip.onpointerup = null; const s = sel; sel = null; again(() => { if (s.a !== s.b) setLoop(Math.min(s.a, s.b), Math.max(s.a, s.b)); else if (loop) loop = null; seek(song.bars[Math.min(s.a, s.b)].t); }); }; };
+  strip.onkeydown = e => { if (C) return; const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); again(() => seek(song.bars[Math.max(0, Math.min(song.bars.length - 1, barAt(anchorS) + d))].t)); } };
   addEventListener('keydown', e => { if (e.code === 'Space' && song && app.tab() === 'canciones' && !/INPUT|SELECT|BUTTON|SUMMARY/.test(document.activeElement.tagName)) { e.preventDefault(); on ? stop() : play(); } });
-  function close() { stop(); song = null; mixd = null; app.goal([]); app.tuning(S.STD); app.neckTo(0); $('#stage').hidden = true; $('#lib').hidden = false; library(); }
+  function close() { stop(); if (C) leaveC(); song = null; hint(null); app.hand(null); mixd = null; app.goal([]); app.tuning(S.STD); app.neckTo(0); $('#stage').hidden = true; $('#lib').hidden = false; library(); }
 
   /* ---------- Dibujo ---------- */
   const cv = $('#road'), g = cv.getContext('2d'), sc = strip.getContext('2d');
@@ -192,15 +233,26 @@ const names = new Map(); function name(x) { if (x.n.length < 2) return ''; const
     g.globalAlpha = 1;
   }
   function road(p) {
-    const q = app.geo(), LEAD = 3.4 * opt.speed, yb = H - 34, yt = 14, km = 1 / 3.4, cx = q.x0 + (W - q.x0) / 2, kz = z => (1 / (1 + 2.4 * z) - km) / (1 - km), Y = z => yt + (yb - yt) * kz(z), X = (x, z) => cx + (x - cx) * (0.4 + 0.6 * kz(z)), mid = f => f ? (q.X(f) + q.X(f - 1)) / 2 : q.x0;
+    const q = app.geo(), LEAD = 3.4 * opt.speed, SP = Math.max(14, Math.min(30, H * 0.072)), yb = H - 34, yt = 16 + SP * 2, km = 1 / 3.4, cx = q.x0 + (W - q.x0) / 2, kz = z => (1 / (1 + 2.4 * z) - km) / (1 - km), Y = z => yt + (yb - yt) * kz(z), X = (x, z) => cx + (x - cx) * (0.4 + 0.6 * kz(z)), mid = f => f ? (q.X(f) + q.X(f - 1)) / 2 : q.x0;
     const quad = (x0, x1, z0, z1, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(X(x0, z0), Y(z0)); g.lineTo(X(x1, z0), Y(z0)); g.lineTo(X(x1, z1), Y(z1)); g.lineTo(X(x0, z1), Y(z1)); g.fill(); };
     quad(q.x0, W, -0.06, 1, '#f4f6f8'); const e0 = ev[Math.min(cur, ev.length - 1)], hand = e0?.hand || 1; quad(q.X(hand - 1), q.X(Math.min(q.N, hand + 3)), -0.06, 1, '#fff3c4');
     for (let f = 0; f <= q.N; f++) { g.strokeStyle = f ? '#d3d8de' : '#98a1ab'; g.lineWidth = f ? 1 : 3; g.beginPath(); g.moveTo(X(q.X(f), -0.06), Y(-0.06)); g.lineTo(X(q.X(f), 1), Y(1)); g.stroke(); }
     for (let i = barAt(Math.max(0, p)); i < song.bars.length && song.bars[i].t < p + LEAD; i++) { const z = (song.bars[i].t - p) / LEAD; if (z < 0) continue; g.strokeStyle = '#98a1ab'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(q.x0, z), Y(z)); g.lineTo(X(W, z), Y(z)); g.stroke(); if (z < 0.8) { g.fillStyle = '#5d6675'; g.font = '13px Lexend,sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(i + 1, X(q.x0, z) - 6, Y(z)); } }
     g.strokeStyle = '#c4172c'; g.lineWidth = 4; g.beginPath(); g.moveTo(q.x0, yb); g.lineTo(W, yb); g.stroke();
+    // un acorde es una ficha con sus seis cuerdas, en el mismo orden que el mástil
+    const card = (e, z) => {
+      const i0 = ev.indexOf(e), prev = ev[i0 - 1], zc = Math.max(0, z), s = 0.4 + 0.6 * kz(zc), x0 = X(q.X(e.hand - 1), zc), x1 = X(q.X(Math.min(q.N, e.hand + 3)), zc), y0 = Y(zc), al = e.hit === 0 ? 0.3 : 1, nmx = name(e) || 'acorde';
+      if (e.hit) { const k = (performance.now() - (e.at || 0)) / 320; if (k < 1) { g.globalAlpha = 1 - k; g.strokeStyle = '#177a4b'; g.lineWidth = 6; g.beginPath(); g.roundRect(x0, yb - SP * 6, x1 - x0, SP * 6, 10); g.stroke(); g.globalAlpha = 1; } return; }
+      if (z < -0.08) return; const same = prev && prev.hit === null && i0 !== cur && prev.n.length === e.n.length && prev.n.every((n, k) => n.s === e.n[k].s && n.f === e.n[k].f), h = (same ? 1.15 : 6) * SP * s, top = y0 - h; g.globalAlpha = al; g.fillStyle = '#fff'; g.strokeStyle = '#5d6675'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x0, top, x1 - x0, h, 8 * s); g.fill(); g.stroke();
+      g.fillStyle = '#1d2430'; g.textBaseline = 'middle'; if (same) { g.font = `600 ${Math.round(Math.max(11, SP * 0.8 * s))}px Lexend,sans-serif`; g.textAlign = 'center'; g.fillText(nmx + ' otra vez', (x0 + x1) / 2, top + h / 2); g.globalAlpha = 1; return; }
+      const rh = SP * s, by = Object.fromEntries(e.n.map(n => [n.s, n])), big = rh > 9.5;
+      for (let c = 1; c <= 6; c++) { const n = by[c], y = top + rh * (c - 0.5); g.fillStyle = n ? COL[c - 1] : '#c3cad2'; g.fillRect(x0 + 2, y - (n ? 1.3 : 0.5) * s, x1 - x0 - 4, (n ? 2.6 : 1) * s); if (!n || !n.f) { const w = rh * 1.5, a = x0 - w * 0.5; g.fillStyle = n ? COL[c - 1] : '#fff'; g.beginPath(); g.roundRect(a, y - rh * 0.44, w, rh * 0.88, rh * 0.44); g.fill(); if (!n) { g.strokeStyle = '#c3cad2'; g.lineWidth = 1; g.stroke(); } if (big) { g.fillStyle = n ? '#fff' : '#5d6675'; g.font = `600 ${Math.round(rh * 0.68)}px Lexend,sans-serif`; g.textAlign = 'center'; g.fillText(n ? '0' : '×', a + w / 2, y + rh * 0.04); } } }
+      for (const n of e.n) if (n.f) { const x = X(mid(n.f), zc), y = top + rh * (n.s - 0.5), w = Math.max(rh * 1.6, R * 1.9 * s); g.fillStyle = COL[n.s - 1]; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - w / 2, y - rh * 0.48, w, rh * 0.96, rh * 0.3); g.fill(); g.stroke(); if (big) { g.fillStyle = '#fff'; g.font = `600 ${Math.round(rh * 0.74)}px Lexend,sans-serif`; g.textAlign = 'center'; g.fillText(n.x ? '×' : n.f, x, y + rh * 0.04); } }
+      g.fillStyle = '#1d2430'; g.font = `600 ${Math.round(13 + 15 * s)}px Lexend,sans-serif`; g.textAlign = 'left'; g.fillText(nmx + (e.st ? ' ' + e.st : ''), x1 + 10, top + h / 2); g.globalAlpha = 1;
+    };
     const vis = ev.filter(e => e.t + e.d > p - 0.3 && e.t < p + LEAD).reverse(), R = Math.max(10, Math.min(19, (q.X(5) - q.X(4)) * 0.34));
     for (const e of vis) {
-      const z = (e.t - p) / LEAD; if (e.hit) { const k = (performance.now() - (e.at || 0)) / 260; if (k < 1) for (const n of e.n) { g.globalAlpha = 1 - k; g.strokeStyle = COL[n.s - 1]; g.lineWidth = 4; g.beginPath(); g.arc(n.f ? mid(n.f) : (q.X(e.hand - 1) + q.X(Math.min(q.N, e.hand + 3))) / 2, yb - (6 - n.s) * 7, R * (1 + k * 1.6), 0, 7); g.stroke(); g.globalAlpha = 1; } }
+      const z = (e.t - p) / LEAD; if (e.n.length > 1) { card(e, z); continue; } if (e.hit) { const k = (performance.now() - (e.at || 0)) / 260; if (k < 1) for (const n of e.n) { g.globalAlpha = 1 - k; g.strokeStyle = COL[n.s - 1]; g.lineWidth = 4; g.beginPath(); g.arc(n.f ? mid(n.f) : (q.X(e.hand - 1) + q.X(Math.min(q.N, e.hand + 3))) / 2, yb - (6 - n.s) * 7, R * (1 + k * 1.6), 0, 7); g.stroke(); g.globalAlpha = 1; } }
       if (z < -0.08 && !(e.hit && e.t + e.d > p)) continue; const zc = Math.max(0, z), s = 0.4 + 0.6 * kz(zc), ze = Math.min(1, (e.t + e.d - p) / LEAD), al = e.hit === 0 ? 0.25 : 1;
       for (const n of e.n) { const x = n.f ? mid(n.f) : 0, up = zz => (6 - n.s) * 7 * (0.4 + 0.6 * kz(zz)); if (n.f && ze > zc + 0.05 && !n.pm) { g.globalAlpha = 0.35 * al; g.fillStyle = COL[n.s - 1]; const w = R * 0.42; g.beginPath(); g.moveTo(X(x, zc) - w * s, Y(zc) - up(zc)); g.lineTo(X(x, zc) + w * s, Y(zc) - up(zc)); const s2 = 0.4 + 0.6 * kz(ze); g.lineTo(X(x, ze) + w * s2, Y(ze) - up(ze)); g.lineTo(X(x, ze) - w * s2, Y(ze) - up(ze)); g.fill(); g.globalAlpha = 1; } }
       if (e.hit) continue;
@@ -211,9 +263,9 @@ const names = new Map(); function name(x) { if (x.n.length < 2) return ''; const
   function tabs(p) {
     const x0 = Math.max(54, W * 0.18), sp = Math.min(38, (H - 74) / 6), y0 = (H - sp * 5) / 2 + 6, pps = 150 / opt.speed * 1, X = t => x0 + (t - p) * pps, R = Math.min(15, sp * 0.44);
     for (let s = 1; s <= 6; s++) { const y = y0 + (s - 1) * sp; g.fillStyle = '#c3cad2'; g.fillRect(0, y - (0.4 + s * 0.2), W, 0.8 + s * 0.4); }
-    for (let i = Math.max(0, barAt(Math.max(0, p)) - 1); i < song.bars.length && X(song.bars[i].t) < W; i++) { const x = X(song.bars[i].t) - R * 1.6; g.fillStyle = '#5d6675'; g.fillRect(x, y0, 1.5, sp * 5); g.font = '13px Lexend,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(i + 1, x + 4, y0 + sp * 5 + 26); }
+    for (let i = Math.max(0, barAt(Math.max(0, p)) - 1); i < song.bars.length && X(song.bars[i].t) < W; i++) { const x = X(song.bars[i].t) - R * 1.6; g.fillStyle = '#5d6675'; g.fillRect(x, y0, 1.5, sp * 5); g.font = '13px Lexend,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(i + 1, x + 4, y0 - 12); }
     g.fillStyle = '#c4172c'; g.fillRect(x0 - 2, y0 - 22, 4, sp * 5 + 44);
-    for (const e of ev) { const x = X(e.t); if (x > W + 30) break; if (X(e.t + e.d) < -20) continue; const al = e.hit === 0 ? 0.25 : e.hit ? 0.3 : 1; for (const n of e.n) { const y = y0 + (n.s - 1) * sp; if (!n.pm && n.d * pps > R * 2.6) { g.globalAlpha = 0.3 * al; g.fillStyle = COL[n.s - 1]; g.fillRect(x, y - 4, n.d * pps - R, 8); g.globalAlpha = 1; } } for (const n of e.n) gem(x, y0 + (n.s - 1) * sp, R, n, e, al); const c = name(e); if (c) { g.globalAlpha = al; g.fillStyle = '#1d2430'; g.font = '600 18px Lexend,sans-serif'; g.textAlign = 'center'; g.fillText(c, x, y0 - 24); g.globalAlpha = 1; } }
+    for (const e of ev) { const x = X(e.t); if (x > W + 30) break; if (X(e.t + e.d) < -20) continue; const al = e.hit === 0 ? 0.25 : e.hit ? 0.3 : 1; for (const n of e.n) { const y = y0 + (n.s - 1) * sp; if (!n.pm && n.d * pps > R * 2.6) { g.globalAlpha = 0.3 * al; g.fillStyle = COL[n.s - 1]; g.fillRect(x, y - 4, n.d * pps - R, 8); g.globalAlpha = 1; } } for (const n of e.n) gem(x, y0 + (n.s - 1) * sp, R, n, e, al); if (e.st && e.n.length === 1) { g.globalAlpha = al; g.fillStyle = '#5d6675'; g.font = '500 16px Lexend,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e.st, x, y0 + sp * 5 + 24); g.globalAlpha = 1; } const c = name(e); if (c) { g.globalAlpha = al; g.fillStyle = '#1d2430'; g.font = '600 18px Lexend,sans-serif'; g.textAlign = 'center'; g.fillText(c, x, y0 - 24); g.globalAlpha = 1; } }
   }
   function bars(p) {
     const w = strip.clientWidth, h = strip.clientHeight, X = t => t / song.len * w; sc.clearRect(0, 0, w, h); sc.fillStyle = '#edf0f3'; sc.fillRect(0, 0, w, h);
@@ -221,7 +273,7 @@ const names = new Map(); function name(x) { if (x.n.length < 2) return ''; const
     let k = 0; song.bars.forEach((b, i) => { let n = 0, ok = 0, done = 0; while (k < ev.length && ev[k].bar === i) { const e = ev[k++]; n++; if (e.hit !== null) { done++; ok += e.hit; } } if (!n) return; const v = Math.min(1, n / 10), a = X(b.t), bw = Math.max(1, X(barEnd(i)) - a - 1.5); sc.fillStyle = done === n ? (ok / n > 0.9 ? '#177a4b' : ok / n > 0.6 ? '#d9620f' : '#c4172c') : '#98a1ab'; sc.fillRect(a, h - 4 - v * (h - 10), bw, v * (h - 10) + 4); });
     sc.fillStyle = '#1d2430'; sc.fillRect(X(Math.max(0, p)) - 1, 0, 3, h);
   }
-  (function draw() { requestAnimationFrame(draw); if (!song || app.tab() !== 'canciones' || !W) return; const c = ctx(), p = on ? pos(c.currentTime - (c.outputLatency || 0)) : anchorS; g.clearRect(0, 0, W, H); opt.view === 'road' ? road(p) : tabs(p); bars(p); if (on && p < startS - 0.02) { const n = Math.ceil((startS - p) / beat(barAt(startS))); g.fillStyle = '#1d2430'; g.font = '600 72px Lexend,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, W / 2, H * 0.4); } if (flash && performance.now() - flash.at > 1500) { flash = null; const e = ev[cur]; $('#feed').textContent = on && froze && e ? 'Te espero: ' + (e.n.length > 1 ? name(e) || 'acorde' : (e.n[0].f ? `cuerda ${e.n[0].s}, traste ${e.n[0].f}` : `cuerda ${e.n[0].s} al aire`)) : ''; $('#feed').dataset.k = ''; } else if (!flash && on && froze && !$('#feed').textContent) flash = { at: 0 }; })();
+  (function draw() { requestAnimationFrame(draw); if (!song || app.tab() !== 'canciones' || !W) return; const c = ctx(), p = on ? pos(c.currentTime - (c.outputLatency || 0)) : anchorS; g.clearRect(0, 0, W, H); opt.view === 'road' ? road(p) : tabs(p); bars(p); if (on && p < startS - 0.02) { const n = Math.ceil((startS - p) / beat(barAt(startS))); g.fillStyle = '#1d2430'; g.font = '600 72px Lexend,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, W / 2, H * 0.4); } if (flash && performance.now() - flash.at > 1500) { flash = null; const e = ev[cur]; $('#feed').textContent = on && froze && e ? 'Te espero: ' + (e.n.length > 1 ? name(e) || 'acorde' : nm(e.n[0].m)) : ''; $('#feed').dataset.k = ''; } else if (!flash && on && froze && !$('#feed').textContent) flash = { at: 0 }; })();
   library();
-  return { hear, stop, rec, leave() { stop(); }, enter() { if (song) { app.neckTo(Math.max(12, part.maxFret + 1)); app.tuning(part.tuning); layout(); next(); } else library(); }, get on() { return on; }, layout, _: { state: () => ({ on, froze, cur, n: ev.length, p: song && ctx() ? pos() : 0, hits: ev.map(e => e.hit), dt: ev.map(e => e.dt) }), opt, ev: () => ev, ctx, anchor: () => ({ s: anchorS, c: anchorC }), miss: v => robotMiss = v } };
+  return { hear, stop, rec, touch, leave() { stop(); }, enter() { if (song) { app.neckTo(Math.max(12, part.maxFret + 1)); app.tuning(part.tuning); layout(); next(); } else library(); }, get on() { return on; }, layout, _: { state: () => ({ on, froze, cur, n: ev.length, p: song && ctx() ? pos() : 0, hits: ev.map(e => e.hit), dt: ev.map(e => e.dt) }), opt, ev: () => ev, course: () => C && { k: C.k, n: C.T.length, T: C.T }, ctx, anchor: () => ({ s: anchorS, c: anchorC }), miss: v => robotMiss = v } };
 };

@@ -131,7 +131,7 @@
       }
       const low = this.level < this.gate * 0.6; n.low = low ? (n.low || 0) + 1 : 0;
       if (n.low > 6) { this.close(t); return; }
-      if (this.chordMode && !n.chord && age > 0.20) { n.chord = chordOf(this.last(Math.round(0.17 * this.fs)), this.fs); n.chord.t = n.on; this.on('chord', n.chord); }
+      if (this.chordMode && !n.chord && age > 0.20) { n.chord = chordOf(this.last(Math.round(0.17 * this.fs)), this.fs); n.chord.t = n.on; n.chord.mono = n.midi !== null; this.on('chord', n.chord); }
       if (!n.probed && age > 0.165) { n.probed = true; this.on('probe', n); }
       if (age < need * 0.92) return;
       const p = pitchOf(this.buf, this.w + this.N, W, tm, this.fs);
