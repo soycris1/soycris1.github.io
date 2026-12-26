@@ -138,11 +138,11 @@ footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line)
 </style>
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 
-<script src="engine.js?v=3"></script>
-<script src="songs.js?v=3"></script>
-<script src="analysis.js?v=3"></script>
-<script src="lab.js?v=3"></script>
-<script src="play.js?v=3"></script>
+<script src="engine.js?v=4"></script>
+<script src="songs.js?v=4"></script>
+<script src="analysis.js?v=4"></script>
+<script src="lab.js?v=4"></script>
+<script src="play.js?v=4"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -168,7 +168,7 @@ async function audio() {
     } catch (e) {
       tap = ctx.createScriptProcessor(1024, 2, 1); tap.onaudioprocess = e => { const b = e.inputBuffer, y = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < y.length; i++) y[i] += d[i]; } feed(y, e.playbackTime - 2 * b.length / ctx.sampleRate); };
     }
-    tap.connect(sink); simBus.connect(tap); fresh();
+    tap.connect(sink); simBus.connect(tap); fresh(); ear.load();
   }
   if (ctx.state !== 'running') await ctx.resume();
 }
@@ -179,6 +179,16 @@ function pluck(s, f, o = {}, at) { const y = P.pluck(ctx.sampleRate, s, f, { dur
 function strum(fr) { const t = ctx.currentTime + 0.02; hush(t); fr.forEach((f, i) => { if (f >= 0) pluck(6 - i, f, { keep: true, vol: 0.5, vel: 0.6 }, t + i * 0.009); }); }
 function click(t, hi) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hi ? 1900 : 1300; g.gain.setValueAtTime(0.4, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); o.connect(g); g.connect(outBus); o.start(t); o.stop(t + 0.06); }
 
+/* ---------- Oído fino ---------- */
+const ear = { w: null, ready: false, id: 0, q: new Map(),
+  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=4', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
+  hear(on) { if (!this.ready || !det || this.q.size > 2) return Promise.resolve(null); const i = P.earInput(det, on), id = ++this.id; return new Promise(r => { this.q.set(id, r); setTimeout(() => { if (this.q.delete(id)) r(null); }, 1500); this.w.postMessage({ id, ...i }, [i.x.buffer]); }); } };
+// revisa un acorde cuerda por cuerda y lo dice en palabras
+async function checkChord(ns, on) {
+  const d = await ear.hear(on); if (!d) return null; const r = P.earChord(ns, d.on, d.fr, tun); if (r.silent) return null; const bad = r.str.filter(x => !x.ok), up = bad.find(x => x.off), t = [];
+  if (up) t.push(`Cuerda ${up.s}: estás un traste ${up.off > 0 ? 'arriba' : 'abajo'}`); else if (bad.length > 2) t.push('Ese no es el acorde'); else if (bad.length) t.push(bad.length === 1 ? `La cuerda ${bad[0].s} no sonó` : `Las cuerdas ${bad.map(x => x.s).join(' y ')} no sonaron`); if (r.extra.length && !bad.length) t.push(`Bien, pero suena la ${r.extra[0]} y no va`);
+  return { ...r, text: t[0] || '' };
+}
 /* ---------- Conexión ---------- */
 $('#plug').onclick = () => { const s = $('#setup'); s.hidden = !s.hidden; $('#plug').setAttribute('aria-expanded', !s.hidden); };
 async function plug(id) {
@@ -190,7 +200,7 @@ async function plug(id) {
     const tr = st.getAudioTracks()[0]; devLabel = tr.label; tr.onended = () => { unplug(); msg.textContent = 'Se desconectó la entrada. Revisa el cable y vuelve a conectar.'; $('#setup').hidden = false; };
     const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'), sel = $('#dev'); sel.replaceChildren(...ds.map(d => new Option(d.label || 'Entrada', d.deviceId, false, d.deviceId === tr.getSettings().deviceId))); sel.hidden = false;
     const zoom = ds.find(d => /zoom|h6/i.test(d.label)); $('#unplug').hidden = false; $('#mic').hidden = true;
-    msg.textContent = `Escuchando: ${devLabel}. ` + (zoom && !/zoom|h6/i.test(devLabel) ? 'También veo tu Zoom: elígela en la lista.' : 'Toca fuerte: la barra de arriba no debe ponerse roja.');
+    msg.textContent = `Escuchando: ${devLabel}. ` + (zoom && !/zoom|h6/i.test(devLabel) ? 'También veo tu Zoom: elígela en la lista.' : 'Toca fuerte: la barra de arriba no debe ponerse roja.' + (ear.off ? ' El oído fino no cargó: los acordes se revisan con menos detalle.' : ''));
   } catch (e) {
     msg.textContent = e.name === 'NotAllowedError' ? 'No hay permiso de micrófono. Si lo acabas de aceptar, la página se recarga sola: vuelve a pulsar. En la app de Claude del celular no está disponible; abre la página en Chrome, en tu Mac.' : e.name === 'NotFoundError' ? 'No encontré ninguna entrada de audio. Conecta la H6 por USB en modo Audio Interface.' : 'No pude abrir esa entrada (' + e.name + '). Cierra otros programas que la usen y prueba de nuevo.';
   }
@@ -299,7 +309,7 @@ $('#clist').innerHTML = Object.keys(CH).map(n => `<button data-c="${n}">${n}</bu
 $('#clist').onclick = async e => { const b = e.target.closest('button'); if (!b) return; chord = b.dataset.c; chordView(); await audio(); if (source === 'sim') strum(CH[chord]); };
 function chordView() { $$('#clist button').forEach(b => b.classList.toggle('on', b.dataset.c === chord)); $('#cgoal').textContent = 'Pon ' + es(chord); $('#cname').textContent = '–'; $('#cmsg').textContent = source === 'mic' ? 'El número es el dedo: 1 índice, 2 medio, 3 anular, 4 meñique. Rasguea una vez y déjalo sonar.' : 'Pulsa el acorde para oírlo.'; goal = shape(chord); window.PuaSongs.fingers(goal, 1); mutes = [1, 2, 3, 4, 5, 6].filter(s => !goal.some(p => p.s === s)); marks = []; dots(); }
 function compare(n, c) { const w = pcs(n), miss = w.filter(p => !c.pcs.includes(p)), extra = c.pcs.filter(p => !w.includes(p)); return { ok: c.name === n || (!miss.length && !extra.length), miss, extra }; }
-function chordHeard(c) { const r = compare(chord, c); played(shape(chord).map(p => ({ ...p, ok: r.ok || !r.miss.includes((P.OPEN[p.s - 1] + p.f) % 12) })), r.ok, 1300); $('#cname').textContent = c.name || '–'; $('#cmsg').textContent = r.ok ? `Eso es ${es(chord)}.` : (r.miss.length ? `Falta ${r.miss.map(p => P.PC[p]).join(' y ')}. ` : '') + (r.extra.length ? `Se coló ${r.extra.map(p => P.PC[p]).join(' y ')}. ` : '') + 'Revisa que cada cuerda suene limpia, una por una.'; }
+async function chordHeard(c) { const want = chord, k = await checkChord(shape(want).map(p => ({ ...p, m: P.OPEN[p.s - 1] + p.f })), c.t); if (want !== chord) return; if (k) { played(k.str.map(p => ({ s: p.s, f: p.f, ok: p.ok })), k.ok, 1500); $('#cname').textContent = k.ok ? chord : c.name && c.name !== chord ? c.name : '–'; $('#cmsg').textContent = k.ok ? (k.extra.length ? k.text + '.' : `Eso es ${es(chord)}. Suenan las ${k.str.length} cuerdas.`) : k.text + '.'; return; } const r = compare(chord, c); played(shape(chord).map(p => ({ ...p, ok: r.ok || !r.miss.includes((P.OPEN[p.s - 1] + p.f) % 12) })), r.ok, 1300); $('#cname').textContent = c.name || '–'; $('#cmsg').textContent = r.ok ? `Eso es ${es(chord)}.` : (r.miss.length ? `Falta ${r.miss.map(p => P.PC[p]).join(' y ')}. ` : '') + (r.extra.length ? `Se coló ${r.extra.map(p => P.PC[p]).join(' y ')}. ` : '') + 'Revisa que cada cuerda suene limpia, una por una.'; }
 $('#mode').onclick = e => { const m = e.target.dataset.m; if (!m) return; mode = m; $$('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('#notes').hidden = $('#log').hidden = m === 'c'; $('#chords').hidden = m !== 'c'; goal = []; mutes = []; marks = []; if (m === 'c') chordView(); dots(); if (det) det.chordMode = chordOn(); };
 
 /* ---------- Bends ---------- */
@@ -385,8 +395,8 @@ $('#go').onclick = $('#again').onclick = async () => {
   T.chord = det.chordMode = true;
   for (const n of TC) for (let again = true; again;) {
     again = false; step('Acordes', `Rasguea ${es(n)} (${n})`); goal = shape(n); marks = []; dots(); await wait(500); if (!live()) return; waiters = []; if (T.sim) strum(CH[n]);
-    const c = await either(until('chord', T.sim ? 2000 : 0), ['Saltar', 'skip']); if (!live()) return; if (c === 'skip') continue; if (c && c.name === n) { say('Lo reconocí.'); T.c.push({ n, ok: true }); await wait(900); }
-    else { say(`Escuché ${c?.name || 'algo que no reconozco'}.`); const v = T.sim ? 'app' : await ask(['Me salió mal, repetir', 'yo', 1], ['Sonó bien, falló la app', 'app']); if (!live()) return; if (v === 'yo') { T.i--; again = true; } else T.c.push({ n, ok: false, got: c?.name }); }
+    const c = await either(until('chord', T.sim ? 2000 : 0), ['Saltar', 'skip']); if (!live()) return; if (c === 'skip') continue; const kk = c && await checkChord(shape(n).map(p => ({ ...p, m: P.OPEN[p.s - 1] + p.f })), c.t); if (!live()) return; if (kk ? kk.ok : c && c.name === n) { say('Lo reconocí.'); T.c.push({ n, ok: true }); await wait(900); }
+    else { say(kk ? kk.text + '.' : `Escuché ${c?.name || 'algo que no reconozco'}.`); const v = T.sim ? 'app' : await ask(['Me salió mal, repetir', 'yo', 1], ['Sonó bien, falló la app', 'app']); if (!live()) return; if (v === 'yo') { T.i--; again = true; } else T.c.push({ n, ok: false, got: kk ? kk.str.filter(x => !x.ok).map(x => 'cuerda ' + x.s).join(' y ') + ' en duda' : c?.name }); }
     if (!live()) return;
   }
   T.chord = false; finish(T);
@@ -398,7 +408,7 @@ function finish(T) {
   const R = [['Notas reconocidas', pc(ok.length, T.n.length), lat === null ? '' : `Tarda ${lat} ms en decidir qué nota es.`], ['Cuerda correcta', pc(so, st.length), T.sim ? 'En la simulación la app ya conoce el timbre de cada cuerda.' : prints.mic ? 'Con el timbre de tus cuerdas' + (tips.length ? ' y la cámara.' : '.') : 'Sin haberle enseñado tus cuerdas. Hazlo en Afinar y repite.'], ['Golpes a ritmo', pc(T.r.length, 12), off === null ? '' : `Llegan ${Math.abs(off)} ms ${off < 0 ? 'antes' : 'después'} del clic, con ${sp} ms de variación. Ese retraso ya se descuenta en Canciones.`], ['Bends bien medidos', pc(T.b.filter(x => x.right).length, T.b.length), ''], ['Acordes reconocidos', pc(T.c.filter(x => x.ok).length, T.c.length), T.c.filter(x => !x.ok).map(x => `${x.n} lo oyó como ${x.got || 'nada'}`).join('. ')]];
   $('#oh').textContent = T.sim ? 'Demostración terminada' : ok.length / (T.n.length || 1) >= 0.9 ? 'Te escucha bien' : 'Hay que ajustarla a tu guitarra'; $('#res').replaceChildren(...R.map(([a, b, c]) => { const d = document.createElement('div'); d.append(Object.assign(document.createElement('p'), { textContent: a }), Object.assign(document.createElement('b'), { textContent: b })); if (c) d.append(Object.assign(document.createElement('span'), { textContent: c })); return d; }));
   if (T.sim) $('#res').append(Object.assign(document.createElement('p'), { className: 'soft', textContent: 'Esto fue con guitarra simulada. No dice cuánto acertará con la tuya.' }));
-  report = `Púa, resultado de la prueba (${T.sim ? 'guitarra simulada' : 'guitarra real, ' + devLabel}, ${ctx.sampleRate} Hz)\n` + R.map(r => `${r[0]}: ${r[1]}. ${r[2]}`).join('\n') + `\nDetalle bends: ${T.b.map(b => `${b.hold}/${b.t}`).join(', ')}\nDetalle ritmo (ms): ${T.r.map(Math.round).join(', ')}`; if (!T.sim) { store.set('last', report); if (off !== null) store.set('lat', Math.max(-0.05, Math.min(0.35, off / 1000))); }
+  report = `Púa, resultado de la prueba (${T.sim ? 'guitarra simulada' : 'guitarra real, ' + devLabel}, ${ctx.sampleRate} Hz, oído fino ${ear.ready ? 'activo' : 'apagado'})\n` + R.map(r => `${r[0]}: ${r[1]}. ${r[2]}`).join('\n') + `\nDetalle bends: ${T.b.map(b => `${b.hold}/${b.t}`).join(', ')}\nDetalle ritmo (ms): ${T.r.map(Math.round).join(', ')}`; if (!T.sim) { store.set('last', report); if (off !== null) store.set('lat', Math.max(-0.05, Math.min(0.35, off / 1000))); }
 }
 $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(report); $('#cmsg2').textContent = 'Copiado. Pégalo en el chat.'; } catch { $('#cmsg2').textContent = 'No pude copiar. Toma una captura de esta pantalla.'; } };
 
@@ -413,7 +423,7 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.data
 (function level() { if (det) { const p = Math.min(1, det.peak), m = $('#meter i'); m.style.width = 100 * Math.pow(p, 0.5) + '%'; m.style.background = p > 0.97 ? 'var(--red)' : 'var(--ok)'; } requestAnimationFrame(level); })();
 neck(); status(); 
 const app2 = (b, at, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(outBus); s.start(Math.max(at, ctx.currentTime)); const v = { src: s, g }; voices.push(v); s.onended = () => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); }; };
-const player = window.PuaPlay({ COL, nm, store, audio, ctx: () => ctx, det: () => det, tab: () => tab, geo: () => geo, sim_: () => source === 'sim', verdict, click, hush, goal(g, m = []) { goal = g; mutes = m; dots(); }, played, hand, tuning(t) { tun = t; }, neckTo(n) { if (n !== wantN) { wantN = n; neck(); } },
+const player = window.PuaPlay({ COL, nm, store, audio, ctx: () => ctx, det: () => det, tab: () => tab, geo: () => geo, sim_: () => source === 'sim', verdict, click, hush, checkChord, ear, goal(g, m = []) { goal = g; mutes = m; dots(); }, played, hand, tuning(t) { tun = t; }, neckTo(n) { if (n !== wantN) { wantN = n; neck(); } },
   listen(on) { marks = []; live = []; last = null; if (on) fresh(); if (det) det.chordMode = true; dots(); },
   out(buf, at, vol, dur) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; at = Math.max(at, ctx.currentTime); g.gain.setValueAtTime(vol, at); if (dur) g.gain.setTargetAtTime(0, at + dur, 0.05); s.connect(g); g.connect(outBus); s.start(at); if (dur) s.stop(at + dur + 0.3); voices.push({ src: s, g }); if (voices.length > 90) voices.splice(0, 30); },
   chunk(y, at, vol) { const b = ctx.createBuffer(2, y[0].length, ctx.sampleRate); b.copyToChannel(y[0], 0); b.copyToChannel(y[1], 1); app2(b, at, vol); },

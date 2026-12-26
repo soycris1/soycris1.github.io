@@ -85,7 +85,7 @@
       for (let i = 0; i < n; i++) { const x = i - (n - 1) / 2, c = 0.9 / this.dec; this.h[i] = n === 1 ? 1 : (x ? Math.sin(Math.PI * c * x) / (Math.PI * x) : c) * (0.54 - 0.46 * Math.cos(2 * Math.PI * i / (n - 1))); s += this.h[i]; }
       for (let i = 0; i < n; i++) this.h[i] /= s;
       this.tail = new Float64Array(n - 1); this.phase = 0;
-      this.N = 1 << 14; this.buf = new Float64Array(this.N * 2); this.w = 0; this.total = 0;
+      this.N = 1 << 15; this.buf = new Float64Array(this.N * 2); this.w = 0; this.total = 0;
       this.HOP = 128; this.pend = 0; this.hpx = 0; this.hpy = 0; this.a = Math.exp(-2 * Math.PI * 45 / this.fs);
       this.W = Math.round(0.030 * this.fs); this.tauMax = Math.round(this.fs / 76);
       this.hist = []; this.gate = 0.0025; this.lastOn = -1; this.note = null; this.t0 = 0; this.chordMode = false; this.tuner = false;
@@ -121,7 +121,7 @@
       const tm = this.tuner ? Math.min(1000, Math.round(this.fs / 55)) : this.tauMax, W = this.tuner ? Math.round(0.05 * this.fs) : this.W;
       if (!n) return;
       const age = t - n.on, need = (W + tm) / this.fs;
-      if (rms > n.vel) n.vel = rms;
+      if (rms > n.vel) n.vel = rms; if (rms > Math.max(this.gate * 0.6, n.vel * 0.04)) n.last = t;
       // ¿la onda dejó de parecerse a su periodo anterior? puede ser la misma nota tocada otra vez, más suave
       if (n.T && age > 0.14) {
         const z = this.last(H + Math.ceil(n.T) + 2), o = z.length - H, k = Math.floor(n.T), fr = n.T - k; let a = 0, c = 1e-12;
@@ -261,6 +261,22 @@
     return { ok: !!c.notes.length && (name && c.name === name || (!miss.length && !extra.length && low.length >= Math.min(2, w.length))), miss, extra };
   }
 
+  /* ---------- Oído fino: cuerda por cuerda, a partir de lo que dice la red ---------- */
+  const EW = [0.199, 4.476, 4.316, 6.449, 0.99, -2.322, 1.253, -0.749, -5.375], EB = -7.294;
+  // prepara el último segundo de audio a 22050 Hz, con el ataque ubicado
+  function earInput(det, on) {
+    const SR = 22050, W = 43844, len = Math.min(1.3, det.total / det.fs - 0.01), n = Math.floor(len * SR), src = det.last(Math.ceil(len * det.fs) + 2), k = det.fs / SR, x = new Float32Array(W); let pk = 1e-6;
+    for (let i = 0; i < n; i++) { const p = src.length - 2 - (n - 1 - i) * k, a = Math.floor(p), f = p - a; const v = (src[a] || 0) * (1 - f) + (src[a + 1] || 0) * f; x[i] = v; pk = Math.max(pk, Math.abs(v)); } for (let i = 0; i < n; i++) x[i] *= 0.8 / pk;
+    const age = det.now() - on; return { x, f0: Math.max(0, Math.round((n - age * SR) / 256)), f1: Math.floor(n / 256) };
+  }
+  // ns: [{s, m, f}] ; devuelve por cuerda si sonó, y si parece un traste de más o de menos
+  function earChord(ns, on, fr, open = OPEN) {
+    const g = m => [on[m - 21] || 0, fr[m - 21] || 0], v = ns.map(n => g(n.m)), mo = Math.max(...v.map(q => q[0]), 0.05), mf = Math.max(...v.map(q => q[1]), 0.05), all = new Set(ns.map(n => n.m));
+    const str = ns.map((n, i) => { const [a, b] = v[i], L = g(n.m - 1), H = g(n.m + 1), hm = ns.some((z, j) => j !== i && [12, 19, 24, 28, 31].includes(n.m - z.m)) ? 1 : 0, x = [a, b, a / mo, b / mf, Math.max(L[0], H[0]) / (a + 0.05), Math.max(L[1], H[1]) / (b + 0.05), hm, hm * a, hm * b], sc = x.reduce((s, q, k) => s + q * EW[k], EB); const near = !all.has(n.m + 1) && H[0] > 0.4 && H[0] > a * 1.3 ? 1 : !all.has(n.m - 1) && n.f > 0 && L[0] > 0.4 && L[0] > a * 1.3 ? -1 : 0; return { s: n.s, f: n.f, m: n.m, sc, ok: sc > -2.5, weak: sc <= -1, off: sc > -2.5 ? 0 : near }; });
+    const extra = [1, 2, 3, 4, 5, 6].filter(s => !ns.some(n => n.s === s)).filter(s => { const m = open[s - 1], q = g(m); return !all.has(m) && q[0] > 0.6 && q[1] > 0.45 && !ns.some(n => [12, 19, 24].includes(m - n.m)); });
+    return { str, extra, silent: mo < 0.3 && mf < 0.2, ok: str.every(q => q.ok) };
+  }
+
   /* ---------- Guitarra simulada ---------- */
   function pluck(sr, s, fret, o = {}) {
     const dur = o.dur || 2.2, n = Math.round(sr * dur), y = new Float32Array(n), B = SIM_B[s - 1] * Math.pow(2, fret / 6), f0 = hz(OPEN[s - 1] + fret + (o.cents || 0) / 100), rnd = o.rnd || Math.random;
@@ -294,5 +310,5 @@
   }
   const neckPos = (H, x, y) => { const [u, v] = H(x, y); return u >= 0.97 ? null : { fret: -12 * Math.log2(1 - u), str: 1 + 5 * v }; };
 
-  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, pluck, homography, neckPos };
+  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, earInput, earChord, pluck, homography, neckPos };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
