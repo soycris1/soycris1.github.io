@@ -82,7 +82,7 @@ main>section{display:grid;gap:18px}
     <div class="row" id="lvs" role="group" aria-label="Dificultad"></div>
     <div class="row"><button id="bplay" class="main">Tocar</button><button id="bcourse">Aprender paso a paso</button><button id="bdemo">Oír cómo suena</button><button id="bwait" aria-pressed="true">Esperarme</button><button id="bloop" aria-pressed="false">Repetir parte</button><span class="row"><label for="speed">Velocidad</label><input type="range" id="speed" min="30" max="150" step="5"><span id="speedt" style="min-width:9.5em"></span></span><details><summary>Más</summary><div class="row" style="gap:6px 22px"><button id="bview"></button><label><input type="checkbox" id="o-hand">Ver los dedos</label><label><input type="checkbox" id="o-guide">Oír mi parte</label><label><input type="checkbox" id="o-metro">Metrónomo</label><label id="unsure" hidden><input type="checkbox" id="o-unsure">Mostrar notas dudosas</label><label><span id="backt">Banda</span> <input type="range" id="o-back" min="0" max="100" step="5"></label></div></details></div>
     <details id="recbox" hidden><summary>Mezcla y partitura <span id="mixst" class="soft" role="status" style="margin-left:10px"></span></summary><div class="duo" style="align-items:start;padding:6px 0 14px"><div id="mixer"></div><div style="display:grid;gap:10px"><div><label class="file line"><input type="file" id="sfile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl">Agregar partitura</label></div><p id="scmsg" role="status" class="soft"></p><ul id="scores"></ul><div class="row"><span>Mover las notas</span><button id="nminus" aria-label="Adelantar notas 20 milisegundos">−</button><span id="nudget" class="soft"></span><button id="nplus" aria-label="Atrasar notas 20 milisegundos">+</button></div></div></div></details>
-    <div class="row" id="loopx" hidden><button id="lless" aria-label="Un compás menos">−</button><span id="loopt"></span><button id="lmore" aria-label="Un compás más">+</button><label id="rampbox" style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="o-ramp" style="width:20px;height:20px;accent-color:var(--red)">Subir 5% en cada vuelta limpia</label><label id="divbox" hidden>Notas por pulso <select id="o-div"><option value="1">1</option><option value="2">2</option><option value="3">3, tresillos</option><option value="4">4</option></select></label><span id="lap" class="soft"></span></div>
+    <div class="row" id="loopx" hidden><button id="lless" aria-label="Un compás menos">−</button><span id="loopt"></span><button id="lmore" aria-label="Un compás más">+</button><button id="lout">Seguir con la canción</button><label id="rampbox" style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="o-ramp" style="width:20px;height:20px;accent-color:var(--red)">Subir 5% en cada vuelta limpia</label><label id="divbox" hidden>Notas por pulso <select id="o-div"><option value="1">1</option><option value="2">2</option><option value="3">3, tresillos</option><option value="4">4</option></select></label><span id="lap" class="soft"></span></div>
     <canvas id="strip" tabindex="0" role="slider" aria-label="Avance por compases. Arrastra para repetir una parte"></canvas>
     <div id="mapc" hidden><div id="map"></div><p id="mapt" class="soft"></p></div>
     <div id="cbox" hidden><div id="cbar"><i></i></div><div class="row" style="justify-content:space-between"><p id="ctext"></p><p id="cmsg3" role="status"></p><div class="row"><button id="cback">Paso anterior</button><button id="cskip">Saltar paso</button><button id="cexit">Salir</button></div></div></div>
@@ -141,11 +141,11 @@ footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line)
 </style>
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 
-<script src="engine.js?v=5"></script>
-<script src="songs.js?v=5"></script>
-<script src="analysis.js?v=5"></script>
-<script src="lab.js?v=5"></script>
-<script src="play.js?v=5"></script>
+<script src="engine.js?v=6"></script>
+<script src="songs.js?v=6"></script>
+<script src="analysis.js?v=6"></script>
+<script src="lab.js?v=6"></script>
+<script src="play.js?v=6"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
