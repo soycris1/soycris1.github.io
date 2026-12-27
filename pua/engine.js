@@ -131,7 +131,7 @@
       }
       const low = this.level < this.gate * 0.6; n.low = low ? (n.low || 0) + 1 : 0;
       if (n.low > 6) { this.close(t); return; }
-      if (this.chordMode && !n.chord && age > 0.20) { n.chord = chordOf(this.last(Math.round(0.17 * this.fs)), this.fs); n.chord.t = n.on; n.chord.mono = n.midi !== null; this.on('chord', n.chord); }
+      if (this.chordMode && !n.chord && age > 0.20) { n.chord = chordOf(this.last(Math.round(0.17 * this.fs)), this.fs); n.chord.t = n.on; n.chord.last = n.last || n.on; n.chord.mono = n.midi !== null; this.on('chord', n.chord); }
       if (!n.probed && age > 0.165) { n.probed = true; this.on('probe', n); }
       if (age < need * 0.92) return;
       const p = pitchOf(this.buf, this.w + this.N, W, tm, this.fs);
@@ -262,7 +262,11 @@
   }
 
   /* ---------- Oído fino: cuerda por cuerda, a partir de lo que dice la red ---------- */
+  // regla ajustada con golpes descuidados: roces, cuerdas apagadas, mano corrida, cuerdas que faltan. Niveles: suave, normal, estricta
+  const FW = [1.624, 6.056, -0.083, -0.165, -0.716, -1.26, 1.61, -2.02, -0.819, 7.418, 2.212], FB = -6.293, TH = [[-2.2, 0.5, 0.35, 0.15], [-1.5, 0.35, 0.57, 0.3], [-0.7, 0.3, 0.66, 0.4]];
   const EW = [0.199, 4.476, 4.316, 6.449, 0.99, -2.322, 1.253, -0.749, -5.375], EB = -7.294;
+  // sin oído fino: una sola nota nunca es un acorde, y cada nota propia del acorde tiene que estar
+  function fitsHard(ns, c) { const f = fits(ns.map(n => n.m), c); if (f.ok && (c.mono || !ns.every((n, i) => ns.some((z, j) => j !== i && [12, 19, 24, 28, 31].includes(n.m - z.m)) || c.notes.includes(n.m) || c.notes.includes(n.m + 12)))) f.ok = false; return f; }
   // prepara el último segundo de audio a 22050 Hz, con el ataque ubicado
   function earInput(det, on) {
     const SR = 22050, W = 43844, len = Math.min(1.3, det.total / det.fs - 0.01), n = Math.floor(len * SR), src = det.last(Math.ceil(len * det.fs) + 2), k = det.fs / SR, x = new Float32Array(W); let pk = 1e-6;
@@ -270,11 +274,14 @@
     const age = det.now() - on; return { x, f0: Math.max(0, Math.round((n - age * SR) / 256)), f1: Math.floor(n / 256) };
   }
   // ns: [{s, m, f}] ; devuelve por cuerda si sonó, y si parece un traste de más o de menos
-  function earChord(ns, on, fr, open = OPEN) {
+  function earChord(ns, on, fr, open = OPEN, lv = 1, pm = false, att = 1) {
     const g = m => [on[m - 21] || 0, fr[m - 21] || 0], v = ns.map(n => g(n.m)), mo = Math.max(...v.map(q => q[0]), 0.05), mf = Math.max(...v.map(q => q[1]), 0.05), all = new Set(ns.map(n => n.m));
-    const str = ns.map((n, i) => { const [a, b] = v[i], L = g(n.m - 1), H = g(n.m + 1), hm = ns.some((z, j) => j !== i && [12, 19, 24, 28, 31].includes(n.m - z.m)) ? 1 : 0, x = [a, b, a / mo, b / mf, Math.max(L[0], H[0]) / (a + 0.05), Math.max(L[1], H[1]) / (b + 0.05), hm, hm * a, hm * b], sc = x.reduce((s, q, k) => s + q * EW[k], EB); const near = !all.has(n.m + 1) && H[0] > 0.4 && H[0] > a * 1.3 ? 1 : !all.has(n.m - 1) && n.f > 0 && L[0] > 0.4 && L[0] > a * 1.3 ? -1 : 0; return { s: n.s, f: n.f, m: n.m, sc, ok: sc > -2.5, weak: sc <= -1, off: sc > -2.5 ? 0 : near }; });
+    // con palma apagada la nota dura poco: ahí se usa la regla vieja, que no pide duración
+    const th = pm ? -2.5 : TH[lv][0] - (att < 1 ? 0.6 : 0), str = ns.map((n, i) => { const [a, b] = v[i], L = g(n.m - 1), H = g(n.m + 1), hm = ns.some((z, j) => j !== i && [12, 19, 24, 28, 31].includes(n.m - z.m)) ? 1 : 0, x = [a, b, a / mo, b / mf, Math.max(L[0], H[0]) / (a + 0.05), Math.max(L[1], H[1]) / (b + 0.05), hm, hm * a, hm * b, Math.min(a, b), mf], sc = pm ? EW.reduce((s, w, k) => s + x[k] * w, EB) : FW.reduce((s, w, k) => s + x[k] * w, FB); const near = !all.has(n.m + 1) && H[0] > 0.4 && H[0] > a * 1.3 ? 1 : !all.has(n.m - 1) && n.f > 0 && L[0] > 0.4 && L[0] > a * 1.3 ? -1 : 0; const ok = sc > th && (pm || a >= TH[lv][hm ? 3 : 2] * att); return { s: n.s, f: n.f, m: n.m, sc, ok, weak: sc <= th + 0.8, off: ok ? 0 : near }; });
+    // lo más fuerte que suena sin ser del acorde ni armónico suyo
+    let bad = 0, w = 0; for (let m = 38; m < 80; m++) { if (ns.some(n => m === n.m || [12, 19, 24, 28, 31, 36].includes(m - n.m))) continue; const q = Math.min(...g(m)); if (q > w) { w = q; bad = m; } } if (w < TH[lv][1] + (pm || att < 1 ? 0.2 : 0)) bad = 0;
     const extra = [1, 2, 3, 4, 5, 6].filter(s => !ns.some(n => n.s === s)).filter(s => { const m = open[s - 1], q = g(m); return !all.has(m) && q[0] > 0.6 && q[1] > 0.45 && !ns.some(n => [12, 19, 24].includes(m - n.m)); });
-    return { str, extra, rise: v.map(q => q[0]).sort((a, b) => b - a)[Math.floor(ns.length / 2)], silent: mo < 0.3 && mf < 0.2, ok: str.every(q => q.ok) };
+    return { str, extra, rise: v.map(q => q[0]).sort((a, b) => b - a)[Math.floor(ns.length / 2)], bad, n: str.filter(q => q.ok).length, silent: pm ? mo < 0.3 && mf < 0.2 : mf < 0.15, ok: str.every(q => q.ok) && !bad };
   }
 
   /* ---------- Guitarra simulada ---------- */
@@ -310,5 +317,5 @@
   }
   const neckPos = (H, x, y) => { const [u, v] = H(x, y); return u >= 0.97 ? null : { fret: -12 * Math.log2(1 - u), str: 1 + 5 * v }; };
 
-  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, earInput, earChord, pluck, homography, neckPos };
+  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, fitsHard, earInput, earChord, pluck, homography, neckPos };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
