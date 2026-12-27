@@ -127,8 +127,9 @@ main{padding-bottom:32px}#hero,#hero.ask{grid-template-columns:1fr;min-height:0}
 .backl{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:0 6px 0 0;min-height:44px;color:var(--soft);margin-left:-3px;justify-self:start}.backl:hover{color:var(--ink)}.wide{grid-column:1/-1}
 #ring #rpc{font-size:clamp(30px,3.200vw,42px);letter-spacing:-.03em}
 
-/* al tocar solo quedan Volver y Pausa: lo demás sale al pausar */
-#stage.live.playing #sets,#stage.live.playing #loopx,#stage.live.playing #cbox .row .row{display:none!important}#stage.live:not(.playing) #sets,#stage.live:not(.playing) #loopx{animation:in .22s var(--ease)}
+/* al tocar quedan Volver, Pausa, Me espera y Velocidad: lo demás sale al pausar */
+#stage.live.playing #sets .end,#stage.live.playing #sets>.pop,#stage.live.playing #loopx,#stage.live.playing #cbox .row .row{display:none!important}#stage.live:not(.playing) #sets,#stage.live:not(.playing) #loopx{animation:in .22s var(--ease)}
 .tones{justify-self:start;flex-wrap:wrap}#sono{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:18px;margin-top:4px}
 
 #offk{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;flex:1 1 100%;background:#ffcb05;color:#0d0d0d!important;border-radius:12px;padding:16px 20px;animation:in .25s var(--ease)}#offk[hidden]{display:none}#offk #offa{background:#0d0d0d;color:#fff;border-color:#0d0d0d}#offk #offb{background:none;border-color:#0d0d0d59;color:#0d0d0d}#capoc{display:grid;gap:10px}#capoc[hidden]{display:none}
+@media (max-width:860px){#stage.live.playing #sets .spd{display:none}}

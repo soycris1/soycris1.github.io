@@ -43,19 +43,19 @@ window.PuaRec = function (env) {
   return { able, gpu, analyse, mix, score, drop, kill, HOME };
 };
 
-/* Lee la mezcla a cualquier velocidad sin cambiar el tono (WSOLA) y a la frecuencia de la tarjeta de sonido */
+/* Lee la mezcla a cualquier velocidad sin cambiar el tono, o a otro tono sin cambiar la velocidad (WSOLA) y a la frecuencia de la tarjeta de sonido */
 window.PuaStretch = class {
-  constructor(src, sr, out, start, speed) { this.s = src; this.r = sr / out; this.sr = sr; this.v = speed; this.H = Math.round(out * 0.022); this.W = this.H * 2; this.win = new Float32Array(this.W); for (let i = 0; i < this.W; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.W); this.tail = [new Float32Array(this.H), new Float32Array(this.H)]; this.q = [[], []]; this.n = 0; this.next = null; this.first = true; this.S = Math.round(sr * 0.008); // al bajar la velocidad los cuadros tienden a adelantarse: se compensa aquí
-    this.p = start * sr - (speed === 1 ? 0 : this.H * this.r * (1 - speed) + 0.8 * this.S * Math.sign(1 - speed) * Math.min(1, Math.abs(1 - speed) * 5)); }
+  constructor(src, sr, out, start, speed, pitch = 1) { this.s = src; this.r = sr / out * pitch; this.z = pitch; const e = speed / pitch; this.same = speed === 1 && pitch === 1; this.r0 = sr / out; this.sr = sr; this.v = speed; this.H = Math.round(out * 0.022); this.W = this.H * 2; this.win = new Float32Array(this.W); for (let i = 0; i < this.W; i++) this.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / this.W); this.tail = [new Float32Array(this.H), new Float32Array(this.H)]; this.q = [[], []]; this.n = 0; this.next = null; this.first = true; this.S = Math.round(sr * 0.008); // al bajar la velocidad los cuadros tienden a adelantarse: se compensa aquí
+    this.p = start * sr - (this.same ? 0 : this.H * this.r * (1 - e) + 0.8 * this.S * Math.sign(1 - e) * Math.min(1, Math.abs(1 - e) * 5)); }
   rd(x, p) { const i = Math.floor(p), f = p - i, a = x[i - 1] || 0, b = x[i] || 0, c = x[i + 1] || 0, d = x[i + 2] || 0; return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); }
   frame() {
     const { L, R } = this.s, H = this.H; let c = this.p;
     if (this.next !== null) { let best = -1e9, bo = 0; const n0 = Math.round(this.next), c0 = Math.round(c), M = Math.round(this.sr * 0.018); const cor = (o, st) => { let a = 0, e = 1e-6; for (let i = 0; i < M; i += st) { const u = (L[n0 + i] || 0) + (R[n0 + i] || 0), v = (L[c0 + o + i] || 0) + (R[c0 + o + i] || 0); a += u * v; e += v * v; } return a / Math.sqrt(e); }; for (let o = -this.S; o <= this.S; o += 6) { const v = cor(o, 5); if (v > best) { best = v; bo = o; } } const b0 = bo; best = -1e9; for (let o = b0 - 5; o <= b0 + 5; o++) { const v = cor(o, 2); if (v > best) { best = v; bo = o; } } c = c0 + bo; }
     const out = [new Float32Array(H), new Float32Array(H)]; [L, R].forEach((x, ch) => { const t = this.tail[ch], o = out[ch]; for (let i = 0; i < H; i++) { o[i] = (this.first ? this.rd(x, c + i * this.r) * (1 - this.win[i + H]) : t[i]) + this.rd(x, c + i * this.r) * this.win[i]; } for (let i = 0; i < H; i++) t[i] = this.rd(x, c + (i + H) * this.r) * this.win[i + H]; if (this.first) for (let i = 0; i < H; i++) o[i] = this.rd(x, c + i * this.r); });
-    this.first = false; this.next = c + H * this.r; this.p += H * this.r * this.v; this.q[0].push(out[0]); this.q[1].push(out[1]); this.n += H;
+    this.first = false; this.next = c + H * this.r; this.p += H * this.r0 * this.v; this.q[0].push(out[0]); this.q[1].push(out[1]); this.n += H;
   }
   pull(n) {
-    const o = [new Float32Array(n), new Float32Array(n)]; if (this.v === 1) { for (const [ch, x] of [[0, this.s.L], [1, this.s.R]]) for (let i = 0; i < n; i++) o[ch][i] = this.rd(x, this.p + i * this.r); this.p += n * this.r; return o; }
+    const o = [new Float32Array(n), new Float32Array(n)]; if (this.same) { for (const [ch, x] of [[0, this.s.L], [1, this.s.R]]) for (let i = 0; i < n; i++) o[ch][i] = this.rd(x, this.p + i * this.r); this.p += n * this.r; return o; }
     while (this.n < n) this.frame(); for (let ch = 0; ch < 2; ch++) { let k = 0; while (k < n) { const b = this.q[ch][0], m = Math.min(b.length, n - k); o[ch].set(b.subarray(0, m), k); k += m; if (m === b.length) this.q[ch].shift(); else this.q[ch][0] = b.subarray(m); } } this.n -= n; return o;
   }
 };
