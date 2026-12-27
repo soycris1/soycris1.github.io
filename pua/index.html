@@ -16,31 +16,35 @@ h1,h2,p{margin:0}h2{font-weight:600;font-size:clamp(24px,4vw,34px);line-height:1
 button,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 16px;cursor:pointer}
 button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:500}.on{background:var(--yellow);border-color:var(--yellow);font-weight:500}
+.main:hover{border-color:#8f0f20;background:#ad1326}.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:500}.on{background:var(--yellow);border-color:var(--yellow);font-weight:500}
 .soft{color:var(--soft)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:100%}.seg button{border:0;border-radius:0;color:var(--soft)}.seg button+button{border-left:1px solid var(--line)}.seg button:hover{color:var(--ink)}.seg .on{color:var(--ink)}
+.link{border:0;padding:8px 10px 8px 0;display:inline-flex;gap:9px;align-items:center;color:var(--soft)}.link:hover{color:var(--red)}
+.sw{border:0;padding:8px 0;display:inline-flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}.sw::before,.sw input{content:'';flex:none;width:40px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 50%,#fff 8.5px,#0000 9px) #aab2bd;margin:0;appearance:none;-webkit-appearance:none;cursor:pointer}.sw:has(input)::before{display:none}.sw[aria-pressed=true]::before,.sw input:checked{background:radial-gradient(circle at 28px 50%,#fff 8.5px,#0000 9px) var(--ok)}
+.pop{position:absolute;z-index:6;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 30px #1d243022;padding:16px 20px 18px;overflow:auto;max-height:calc(100dvh - 90px)}.pop h3{margin:0 0 8px;font-weight:600;font-size:18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
 header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px max(16px,3vw);border-bottom:1px solid var(--line)}
-header h1{font-size:22px;font-weight:600;display:flex;gap:9px;align-items:center}
+header h1{font-size:inherit}
 nav{display:flex;gap:2px;overflow-x:auto;flex:1 1 340px}nav button{border:0;border-radius:0;flex:none;padding:8px 13px;color:var(--soft);border-bottom:3px solid transparent}
 nav button[aria-selected=true]{color:var(--ink);font-weight:500;border-color:var(--red)}
 #meter{width:84px;height:10px;border-radius:5px;background:#edf0f3;overflow:hidden}#meter i{display:block;height:100%;width:0;background:var(--ok)}
 header{position:relative}#snd svg{display:block}#snd{display:inline-flex;gap:8px;align-items:center}
-#mix{position:absolute;top:100%;right:max(8px,3vw);z-index:6;width:min(760px,calc(100vw - 16px));max-height:calc(100dvh - 90px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:0 0 14px 14px;box-shadow:0 14px 30px #1d243022;padding:16px 20px 18px}
-#mix .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 40px}#mix.solo{width:min(400px,calc(100vw - 16px))}#mix h3{margin:0 0 4px;font-weight:600;font-size:18px}#mix .v{display:grid;grid-template-columns:minmax(0,1fr) 112px 3.2em;gap:10px;align-items:center;min-height:44px}#mix .v span{text-align:right;color:var(--soft);font-size:15px}#mix input[type=range]{accent-color:var(--red);width:100%;height:44px;margin:0}#mix .pick{display:grid;gap:4px;margin:6px 0 8px}#mix .pick select{width:100%}#mix p{font-size:14px}
+#mix,#setup{top:calc(100% + 6px);right:max(8px,3vw)}#mix{width:min(760px,calc(100vw - 16px))}#setup{width:min(520px,calc(100vw - 16px))}#setup ol{margin:8px 0 14px;padding-left:22px}#home{border:0;padding:0 8px 0 0;font-size:22px;font-weight:600;display:flex;gap:9px;align-items:center}
+#plug.ready{border-color:var(--line);display:inline-flex;gap:9px;align-items:center}#plug.ready::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--ok)}body:not(.mic) #meter{display:none}
+#mix .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 40px}#mix.solo{width:min(400px,calc(100vw - 16px))}#mix .v{display:grid;grid-template-columns:minmax(0,1fr) 112px 3.2em;gap:10px;align-items:center;min-height:44px}#mix .v span{text-align:right;color:var(--soft);font-size:15px}#mix input[type=range]{accent-color:var(--red);width:100%;height:44px;margin:0}#mix .pick{display:grid;gap:4px;margin:6px 0 8px}#mix .pick select{width:100%}#mix p{font-size:14px}
 #inm{height:12px;border-radius:6px;background:linear-gradient(90deg,#edf0f3 0 35%,#d5f0e1 35% 88%,#fbdcdc 88%);overflow:hidden;margin:8px 0 6px}#inm i{display:block;height:100%;width:0;background:var(--ok)}
 nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}@media(max-width:1180px){#snd b{display:none}#snd{padding:8px 11px}}@media(max-width:960px){#meter{display:none}}
 @media(max-width:760px){header>div{margin-left:auto}nav{order:3;flex-basis:100%}#meter{display:none}#snd{padding:8px 11px}#snd b{display:none}#mix{right:8px;padding:12px 14px}}
-#setup{border-bottom:1px solid var(--line);background:#fff8df;padding:18px max(16px,3vw)}#setup ol{margin:10px 0;padding-left:22px;max-width:68ch}
 </style>
 <header>
-  <h1><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 25C7 21 1 11 1 6 1 2.500 6 1 12 1s11 1.500 11 5c0 5-6 15-11 19z" fill="#c4172c"/><path d="M5 6c1-2 4-2.500 7-2.500" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".7"/></svg>Púa</h1>
+  <h1><button id="home" aria-label="Púa, ir a Canciones"><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 25C7 21 1 11 1 6 1 2.500 6 1 12 1s11 1.500 11 5c0 5-6 15-11 19z" fill="#c4172c"/><path d="M5 6c1-2 4-2.500 7-2.500" stroke="#fff" stroke-width="1.800" fill="none" stroke-linecap="round" opacity=".7"/></svg>Púa</button></h1>
   <nav role="tablist" aria-label="Secciones"></nav>
   <div class="row"><button id="snd" aria-expanded="false" aria-controls="mix" aria-label="Sonido"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.500v5h3l4 3.500V4L6 7.500zM13 7.500a3.500 3.500 0 0 1 0 5M15.500 5a7 7 0 0 1 0 10"/></svg><b style="font-weight:400">Sonido</b></button><div id="meter" role="img" aria-label="Nivel de entrada"><i></i></div><button id="plug" class="main" aria-expanded="false">Conectar guitarra</button></div>
-  <div id="mix" role="group" aria-label="Sonido" hidden>
+  <div id="mix" class="pop" role="group" aria-label="Sonido" hidden>
     <div class="cols">
       <div><h3>Lo que oyes</h3><div id="vols"></div>
         <label class="pick" id="outp" hidden>Salida<select id="outdev"></select></label><p id="outmsg" class="soft" role="status"></p></div>
@@ -50,19 +54,18 @@ nav{scrollbar-width:none}nav::-webkit-scrollbar{display:none}@media(max-width:11
           <div id="inm" role="img" aria-label="Nivel que llega: lo ideal es la zona verde"><i></i></div><div class="row"><button id="auto">Ajustar por mí</button></div><p id="inmsg" class="soft" role="status" style="margin:6px 0"></p>
           <div class="v"><label for="v-mon">Oír mi guitarra</label><input type="range" id="v-mon" min="0" max="100"><span id="t-mon"></span></div><p class="soft">Déjalo en 0 si ya te oyes por la Zoom o el amplificador. Úsalo solo con audífonos.</p></div></div>
     </div>
-    <div class="row" style="margin-top:12px"><button id="mixok" class="main">Listo</button><button id="mixdef">Volver a lo normal</button></div>
+    <div class="row" style="margin-top:12px"><button id="mixok" class="main">Listo</button><button id="mixdef">Restablecer</button></div>
+  </div>
+  <div id="setup" class="pop" role="group" aria-label="Conectar guitarra" hidden>
+    <h3>Conecta tu guitarra</h3>
+  <ol><li>Guitarra a tu DI o pedal con buffer, y de ahí a la entrada 1 de la Zoom H6.</li><li>En la H6: USB, Audio Interface, Stereo Mix. Señal limpia, sin efectos.</li><li>Usa audífonos con cable, para que la app escuche solo tu guitarra.</li></ol>
+  <div class="row"><button id="mic" class="main">Conectar</button><select id="dev" aria-label="Entrada de audio" hidden></select><button id="unplug" hidden>Desconectar</button><button id="setok" hidden>Listo</button></div>
+  <p id="micmsg" role="status" style="margin-top:10px;max-width:68ch"></p>
   </div>
 </header>
-<section id="setup" hidden>
-  <strong>Antes de conectar</strong>
-  <ol><li>Guitarra a tu DI o pedal con buffer, y de ahí a la entrada 1 de la Zoom H6.</li><li>En la H6: USB, Audio Interface, Stereo Mix. Señal limpia, sin efectos.</li><li>Usa audífonos con cable, para que la app escuche solo tu guitarra.</li></ol>
-  <div class="row"><button id="mic" class="main">Permitir y escuchar</button><select id="dev" aria-label="Entrada de audio" hidden></select><button id="unplug" hidden>Volver a la guitarra simulada</button></div>
-  <p id="micmsg" role="status" style="margin-top:10px;max-width:68ch"></p>
-</section>
-
 <style>
 main{flex:1 0 auto;padding:clamp(18px,3vw,36px) max(16px,3vw);width:100%;max-width:1240px;margin:0 auto}
-main>section{display:grid;gap:18px}
+main>section{display:grid;gap:18px}#sub:not([hidden]){margin-bottom:22px}.big:empty::before{content:'♪';color:#d3d9e0}
 .big{font-size:clamp(76px,17vw,168px);font-weight:600;line-height:.95;letter-spacing:-.03em}
 .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,4vw,52px);align-items:center}
 #needle{position:relative;height:74px;border-bottom:2px solid var(--ink);background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%)}
@@ -70,47 +73,56 @@ main>section{display:grid;gap:18px}
 #strs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}#strs button{padding:8px 2px}#strs .done{background:#d5f0e1;border-color:var(--ok)}
 </style>
 <main>
+<div id="sub" class="seg" role="tablist" aria-label="Qué practicar" hidden></div>
 <style>
-#lib{display:grid;gap:26px}#lib ul{list-style:none;margin:10px 0 0;padding:0}#lib li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line)}#lib li:last-child{border-bottom:1px solid var(--line)}
+#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:36px clamp(28px,5vw,72px);align-items:start}.hd{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:10px;min-height:44px}.hd h2{font-size:clamp(22px,3vw,28px)}#go-last{margin-bottom:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#notes>div:has(#cands:empty){visibility:hidden}body.mic #setup ol{display:none}#empty{border:1px dashed #b9c1cb;border-radius:12px;padding:18px 20px;display:grid;gap:10px;margin-top:6px}#ask{display:grid;gap:18px}#askb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px;max-width:760px}#askb button{text-align:left;padding:16px 18px;display:grid;gap:4px;align-content:start}#askb b{font-weight:600;font-size:18px}#askb span{color:var(--soft)}#lib ul{list-style:none;margin:0;padding:0}#own{margin-top:12px}#lib li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line)}#lib li:last-child{border-bottom:1px solid var(--line)}
 .song{flex:1;border:0;text-align:left;padding:12px 0;border-radius:0}.song b{display:block;font-weight:500;font-size:18px}.song:hover b{color:var(--red)}.del{border:0;color:var(--soft);padding:8px}
 .stars{color:#a87900;letter-spacing:1px;white-space:nowrap}.stars i{color:#dfe3e8;font-style:normal}.file{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;cursor:pointer}.file:focus-within{outline:3px solid var(--blue);outline-offset:2px}.file input{position:absolute;width:1px;height:1px;opacity:0}
 .line{border:1px solid var(--line)}.line:hover{border-color:var(--ink)}#work{display:grid;gap:18px;max-width:620px}#steps,#scores{list-style:none;margin:0;padding:0}#steps li{position:relative;display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line);color:var(--soft)}#steps li.now{color:var(--ink);font-weight:500}#steps b{font-weight:400;font-size:15px;text-align:right}#steps .ok b{color:var(--ok)}#steps i{position:absolute;left:0;bottom:-1px;height:3px;background:var(--red);width:0}#steps .ok i{display:none}
 #cbox{border:1px solid var(--line);border-radius:10px;padding:0 14px 8px;overflow:hidden}#cbar{height:5px;background:#edf0f3;margin:0 -14px 8px}#cbar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}#ctext b{display:block;font-weight:600}#ctext span{color:var(--soft)}#cmsg3{font-weight:500;flex:1 1 200px}#cmsg3[data-k=good]{color:var(--ok)}#cmsg3[data-k=late]{color:#a84a08}#hint{text-align:center;font-size:15px;min-height:1.5em}
 .unit{border-top:1px solid var(--line)}.unit:last-child{border-bottom:1px solid var(--line)}.unit summary{justify-content:space-between;gap:12px;color:var(--ink);padding:8px 0;font-size:18px}.unit summary b{font-weight:500}.unit ul{margin:0 0 10px!important;padding-left:22px!important}.unit li:last-child{border-bottom:0!important}.unit .now .song b::after{content:'Sigue aquí';margin-left:10px;font-size:13px;background:var(--yellow);border-radius:6px;padding:2px 8px}
-#recbox{border:1px solid var(--line);border-radius:10px;padding:0 14px}#mixer{display:grid;gap:2px}#mixer label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}#mixer input{accent-color:var(--red);width:150px;height:44px}#scores li{display:flex;gap:12px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0}#scores b{display:block;font-weight:500}
+#ctl{position:relative;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;align-items:center}#ctl .pop{top:calc(100% + 6px);right:0;width:min(420px,100%);max-height:min(60dvh,460px)}#ctl #recbox{width:min(760px,100%)}#bplay{display:inline-flex;gap:9px;align-items:center;padding-inline:20px;font-weight:600}#speedt{min-width:3.2em}#mixer{display:grid;gap:2px}#mixer label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}#mixer input{accent-color:var(--red);width:150px;height:44px}#scores li{display:flex;gap:12px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:8px 0}#scores b{display:block;font-weight:500}
 #stage{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;position:relative}#stage h2{font-size:clamp(20px,3vw,26px)}#stage select{max-width:240px}
-#road{display:block;width:100%;height:260px}main:has(#stage:not([hidden])){padding-block:12px 0}#stage details[open]{flex-basis:100%}#stage:has(#report:not([hidden])) #road{visibility:hidden}#strip{display:block;width:100%;height:34px;border-radius:6px;cursor:pointer;touch-action:none}
-#lvs{gap:8px}#lvs span{font-size:15px}#lvs.off,#mapc.off{display:none}#mapc{overflow-x:auto}#map{display:grid;gap:3px;align-items:center;max-width:100%}#map .mh{font-size:13px;color:var(--soft);text-align:center}#map .ml{font-size:14px;padding-right:10px;color:var(--soft);position:sticky;left:0;background:#fff}#stage #map button{min-height:26px;height:26px;padding:0;border:1px solid transparent;border-radius:5px;background:#edf0f3;font-size:13px;color:var(--ink)}#stage #map button.mid{background:#fff0c2}#stage #map button.ok{background:#d5f0e1;color:#0f5a36}#stage #map button.cu{border-color:var(--ink)}#stage #map button:hover{border-color:var(--red)}#mapt{font-size:14px;margin-top:5px}
+#road{display:block;width:100%;height:260px}main:has(#t-canciones:not([hidden]) #stage:not([hidden])){padding-block:8px 0}#stage:has(#report:not([hidden]))>:not(#shead):not(#report){display:none!important}#shead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:center}#shead .link{grid-column:1/-1;justify-self:start}#stage.live #shead{grid-template-columns:auto minmax(0,1fr) auto}#stage.live #shead .link{grid-column:auto;padding-right:16px;border-right:1px solid var(--line);border-radius:0;min-height:32px}#stage.live #stitle{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stage.live #strack,#stage.live #lvs,#stage.live #mapc,#stage.live #snote,#stage.live #tl .ml,#stage:not(.live) .only-live{display:none}#stage:not(.live){gap:14px;padding-bottom:20px}#tl{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:3px}#stage.live #tl{grid-template-columns:minmax(0,1fr)}#tl .ml{font-size:14px;color:var(--soft)}#strip{display:block;width:100%;height:34px;border-radius:6px;cursor:pointer;touch-action:none}
+#lvs{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}#mapc{overflow-x:auto}#map{display:grid;gap:3px;align-items:center;max-width:100%}#map .mh{font-size:13px;color:var(--soft);text-align:center}#map .ml{font-size:14px;padding-right:10px;color:var(--soft);position:sticky;left:0;background:#fff}#stage #map button{min-height:32px;height:32px;padding:0;border:1px solid transparent;border-radius:5px;background:#edf0f3;font-size:13px;color:var(--ink)}#stage #map button.mid{background:#fff0c2}#stage #map button.ok{background:#d5f0e1;color:#0f5a36}#stage #map button.cu{border-color:var(--ink)}#stage #map button:hover{border-color:var(--red)}#mapt{font-size:14px;margin-top:5px}
 #feed{min-height:1.4em;font-size:20px;font-weight:500;text-align:center}#feed[data-k=good]{color:var(--ok)}#feed[data-k=late]{color:#a84a08}#feed[data-k=bad],#feed[data-k=miss]{color:var(--red)}
-#speed,#o-back{accent-color:var(--red);width:120px;height:44px}details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--soft)}details label{display:inline-flex;gap:8px;align-items:center;min-height:44px}details input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
-#report{position:absolute;inset:0;z-index:1;background:#fff;display:grid;align-content:center;justify-items:start;gap:14px;padding:16px 0}#report .stars{font-size:44px;line-height:1}
-@media(max-width:760px){#stage.playing #snote,#stage.playing #bcourse,#stage.playing #recbox,#stage.playing details:not([open]){display:none}#speedt{min-width:0!important}#speed{width:92px}#stage .row{gap:8px}#stage button{padding:8px 12px}#lvs{gap:5px!important}#stage #lvs button{padding:8px 9px;font-size:15px}}
+#speed,#o-back{accent-color:var(--red);width:120px;height:44px}details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--soft)}
+#report{display:grid;justify-items:start;gap:16px;padding:clamp(16px,5vh,56px) 0 24px}#report .stars{font-size:44px;line-height:1}
+@media(max-width:1200px){#stage.live .lg{display:none}}@media(max-width:1000px){#stage.live #ctl{justify-content:flex-start;gap:8px 18px}#stage.live #ctl>.row{display:contents}}@media(max-width:760px){.lg{display:none}#ctl,#ctl>.row{gap:8px}#speed{width:92px}#stage button:not(.link):not(.sw){padding:8px 12px}#stage #lvs button{padding:8px 9px;font-size:15px}#ctl .pop{left:0;right:0;width:auto}#ctl #recbox{width:auto}#stage.live #ctl>.row{display:contents}#stage.live #bopt{order:1;margin-left:auto}#stage.live #sets>.row{order:2}#stage.live #bloop{order:3;margin-left:auto}#stage.live #bmix,#stage.live:not(.playing) #bloop,#stage.live:not(.playing) #bopt{display:none}#stage.live #speed{width:74px}#stage.live #shead .link{padding-right:12px}#stage.live{gap:6px}}
 </style>
 <section id="t-canciones">
   <div id="lib">
-    <div class="duo" style="align-items:start"><div><h2>Toca canciones completas</h2><p class="soft" style="margin:10px 0 16px;max-width:52ch">Las notas bajan hacia el mástil. Si quieres, la canción te espera en cada una.</p><div class="row"><label class="file main"><input type="file" id="rec" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">Subir una canción</label><label class="file line"><input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl,.kar">Abrir Guitar Pro o MIDI</label></div><div id="sepbox" hidden style="margin-top:12px"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="o-sep" checked style="width:20px;height:20px;accent-color:var(--red)">Separar los instrumentos</label><p id="sephint" class="soft" style="font-size:14px;max-width:46ch">La primera vez descarga 285 MB. Después tarda uno o dos minutos por canción.</p></div><p id="addmsg" role="status" style="margin-top:10px"></p></div>
-    <div id="minec" hidden><h3 style="margin:0;font-weight:500">Tus canciones</h3><ul id="mine"></ul></div></div>
-    <div><div class="row" style="justify-content:space-between"><h3 style="margin:0;font-weight:500">Camino: de cero a tu primer solo</h3><button id="go-next" class="main" hidden></button></div><div id="own" style="margin-top:12px"></div></div>
+    <div id="cols">
+      <div><div class="hd"><h2>Tus canciones</h2><label class="file main" id="addl"><input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl,.kar">Agregar canción</label></div>
+        <p id="addmsg" role="status"></p><button id="go-last" hidden></button><ul id="mine"></ul>
+        <div id="empty"><p>Agrega una canción que te guste y la aprendes por partes, de fácil a como es de verdad.</p><p class="soft">Con un archivo de Guitar Pro o MIDI las notas salen exactas. Con un MP3, Púa las saca de oído.</p></div></div>
+      <div><div class="hd"><h2>Lecciones</h2><button id="go-next" hidden></button></div><p class="soft">De cero a tu primer solo. Puedes entrar a la que quieras.</p><div id="own"></div></div>
+    </div>
   </div>
+  <div id="ask" hidden><h2 id="askt"></h2><p style="max-width:56ch">¿Cómo quieres usar esta canción?</p><div id="askb"><button data-v="1"><b>Separar los instrumentos</b><span id="sephint">Podrás bajar la guitarra original y tocar tú encima. Tarda uno o dos minutos; la primera vez descarga 285 MB.</span></button><button data-v="0"><b>Dejarla completa</b><span>Es más rápido. La guitarra original se seguirá oyendo.</span></button></div><div><button id="askno">Cancelar</button></div></div>
   <div id="work" hidden><h2 id="wtitle"></h2><ul id="steps"></ul><p id="wmsg" class="soft" role="status" style="max-width:56ch"></p><div><button id="wstop">Cancelar</button></div></div>
   <div id="stage" hidden>
-    <div class="row" style="justify-content:space-between"><div class="row"><button id="bback">Volver</button><h2 id="stitle"></h2></div><select id="strack" aria-label="Pista"></select></div>
+    <div id="shead"><button id="bback" class="link"><svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 8l6 6"/></svg>Canciones</button><h2 id="stitle"></h2><select id="strack" aria-label="Pista"></select></div>
     <p id="snote" class="soft" hidden></p>
-    <div class="row" id="lvs" role="group" aria-label="Dificultad"></div>
-    <div class="row"><button id="bplay" class="main">Tocar</button><button id="bcourse">Aprender paso a paso</button><button id="bdemo">Oír cómo suena</button><button id="bwait" aria-pressed="true">Esperarme</button><button id="bloop" aria-pressed="false">Repetir parte</button><span class="row"><label for="speed">Velocidad</label><input type="range" id="speed" min="30" max="150" step="5"><span id="speedt" style="min-width:9.5em"></span></span><details><summary>Más</summary><div class="row" style="gap:6px 22px"><button id="bview"></button><label><input type="checkbox" id="o-hand">Ver los dedos</label><label><input type="checkbox" id="o-guide">Oír mi parte</label><label><input type="checkbox" id="o-metro">Metrónomo</label><label id="unsure" hidden><input type="checkbox" id="o-unsure">Mostrar notas dudosas</label></div></details></div>
-    <details id="recbox" hidden><summary>Mezcla y partitura <span id="mixst" class="soft" role="status" style="margin-left:10px"></span></summary><div class="duo" style="align-items:start;padding:6px 0 14px"><div id="mixer"></div><div style="display:grid;gap:10px"><div><label class="file line"><input type="file" id="sfile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl">Agregar partitura</label></div><p id="scmsg" role="status" class="soft"></p><ul id="scores"></ul><div class="row"><span>Mover las notas</span><button id="nminus" aria-label="Adelantar notas 20 milisegundos">−</button><span id="nudget" class="soft"></span><button id="nplus" aria-label="Atrasar notas 20 milisegundos">+</button></div></div></div></details>
-    <div class="row" id="loopx" hidden><button id="lless" aria-label="Un compás menos">−</button><span id="loopt"></span><button id="lmore" aria-label="Un compás más">+</button><button id="lout">Seguir con la canción</button><label id="rampbox" style="display:inline-flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="o-ramp" style="width:20px;height:20px;accent-color:var(--red)">Subir 5% en cada vuelta limpia</label><label id="divbox" hidden>Notas por pulso <select id="o-div"><option value="1">1</option><option value="2">2</option><option value="3">3, tresillos</option><option value="4">4</option></select></label><span id="lap" class="soft"></span></div>
-    <canvas id="strip" tabindex="0" role="slider" aria-label="Avance por compases. Arrastra para repetir una parte"></canvas>
+    <div id="cbox" hidden><div id="cbar"><i></i></div><div class="row" style="justify-content:space-between"><p id="ctext"></p><p id="cmsg3" role="status"></p><div class="row"><button id="cback">Paso anterior</button><button id="cskip">Siguiente paso</button><button id="cexit">Salir del paso a paso</button></div></div></div>
+    <div id="lvs" role="group" aria-label="Dificultad"></div>
+    <div id="ctl">
+      <div class="row"><button id="bplay" class="main"></button><button id="btop">Desde el inicio</button><button id="bprep">Partes y dificultad</button><button id="bcourse">Aprender paso a paso</button><button id="bdemo">Oír cómo suena</button></div>
+      <div class="row" id="sets"><button id="bwait" class="sw" aria-pressed="true"><span>Me espera<span class="lg"> en cada nota</span></span></button><span class="row" style="gap:8px"><label for="speed">Velocidad</label><input type="range" id="speed" min="30" max="150" step="5"><span id="speedt"></span></span><button id="bloop">Repetir parte</button><button id="bmix" aria-expanded="false" aria-controls="recbox" hidden>Mezcla y partitura</button><button id="bopt" aria-expanded="false" aria-controls="opts">Opciones</button></div>
+      <div id="opts" class="pop" role="group" aria-label="Opciones" hidden><h3>Cómo ver la canción</h3><div class="seg" id="bview"><button data-v="road">Notas que bajan</button><button data-v="tab">Tablatura</button></div><div style="display:grid;margin-top:8px"><label class="sw"><input type="checkbox" id="o-hand">Mostrar los dedos en el mástil</label><label class="sw"><input type="checkbox" id="o-guide">Oír mi parte mientras toco</label><label class="sw"><input type="checkbox" id="o-metro">Metrónomo</label><label class="sw" id="unsure" hidden><input type="checkbox" id="o-unsure">Mostrar notas dudosas</label></div></div>
+      <div id="recbox" class="pop" role="group" aria-label="Mezcla y partitura" hidden><h3>Mezcla y partitura <span id="mixst" class="soft" role="status" style="font-size:15px;font-weight:400"></span></h3><div class="duo" style="align-items:start;padding:6px 0 14px"><div id="mixer"></div><div style="display:grid;gap:10px"><div><label class="file line"><input type="file" id="sfile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl">Agregar partitura</label></div><p id="scmsg" role="status" class="soft"></p><ul id="scores"></ul><div class="row"><span>Mover las notas</span><button id="nminus" aria-label="Adelantar notas 20 milisegundos">−</button><span id="nudget" class="soft"></span><button id="nplus" aria-label="Atrasar notas 20 milisegundos">+</button></div></div></div></div>
+    </div>
+    <div class="row" id="loopx" hidden><button id="lless" aria-label="Un compás menos">−</button><span id="loopt"></span><button id="lmore" aria-label="Un compás más">+</button><button id="lout">Dejar de repetir</button><label id="rampbox" class="sw"><input type="checkbox" id="o-ramp">Subir 5% en cada vuelta limpia</label><label id="divbox" hidden>Notas por pulso <select id="o-div"><option value="1">1</option><option value="2">2</option><option value="3">3, tresillos</option><option value="4">4</option></select></label><span id="lap" class="soft"></span></div>
+    <div id="tl"><span class="ml">Canción</span><canvas id="strip" tabindex="0" role="slider" aria-label="Avance por compases. Arrastra para repetir una parte"></canvas></div>
     <div id="mapc" hidden><div id="map"></div><p id="mapt" class="soft"></p></div>
-    <div id="cbox" hidden><div id="cbar"><i></i></div><div class="row" style="justify-content:space-between"><p id="ctext"></p><p id="cmsg3" role="status"></p><div class="row"><button id="cback">Paso anterior</button><button id="cskip">Saltar paso</button><button id="cexit">Salir</button></div></div></div>
     <div><p id="feed" role="status"></p><p id="hint" class="soft"></p></div>
     <div><canvas id="road" role="img" aria-label="Notas que se acercan al mástil"></canvas></div>
-    <div id="report" hidden><span id="rstars"></span><h2 id="rtitle" tabindex="-1" style="outline:0"></h2><p id="rtext" style="max-width:56ch;font-size:18px"></p><div class="row"><button id="rnext" class="main" hidden>Siguiente lección</button><button id="rweak">Practicar ese compás lento</button><button id="ragain">Otra vez</button><button id="rfix">Descontar el retraso</button><button id="rclose">Cerrar</button></div></div>
+    <div id="report" hidden><span id="rstars"></span><h2 id="rtitle" tabindex="-1" style="outline:0"></h2><p id="rtext" style="max-width:56ch;font-size:18px"></p><div class="row"><button id="rnext" class="main" hidden>Siguiente lección</button><button id="rweak">Practicar lo que más falló</button><button id="ragain">Tocar otra vez</button><button id="rfix">Corregir el retraso de mi audio</button><button id="rclose">Partes y dificultad</button></div></div>
   </div>
 </section>
 <section id="t-afinar" hidden>
   <div class="duo">
-    <div><h2 id="tmsg">Toca una cuerda al aire</h2><div class="big" id="tnote" aria-live="polite">–</div><p id="tcents" class="soft">Afinación estándar: Mi La Re Sol Si Mi</p></div>
+    <div><h2 id="tmsg">Toca una cuerda al aire</h2><div class="big" id="tnote" aria-live="polite"></div><p id="tcents" class="soft">Afinación estándar: Mi La Re Sol Si Mi</p></div>
     <div style="display:grid;gap:22px"><div><div id="needle"><b></b><i></i></div><div class="row soft" style="justify-content:space-between;font-size:14px;margin-top:10px"><span>Floja: aprieta</span><span>Tensa: suelta</span></div></div><div id="strs"></div>
     <div><button id="print">Enseñarle mis cuerdas</button><p id="pmsg" class="soft" style="margin-top:8px" role="status">Hazlo una vez, ya afinada. Con eso la app aprende a distinguir en qué cuerda tocas la misma nota.</p></div></div>
   </div>
@@ -121,10 +133,9 @@ main>section{display:grid;gap:18px}
 #cands{display:grid;gap:8px}#cands div{display:grid;grid-template-columns:158px 1fr 44px;gap:10px;align-items:center}#cands i{height:14px;border-radius:7px;background:var(--blue);display:block}
 </style>
 <section id="t-tocar" hidden>
-  <div class="row" id="mode"><button data-m="n" class="on">Notas</button><button data-m="c">Acordes</button></div>
-  <div class="duo" id="notes"><div><h2>Te escucho</h2><div class="big" id="nname" aria-live="polite">–</div><p id="nsub" class="soft">Toca tu guitarra, o el mástil de abajo.</p></div><div><p style="font-weight:500;margin-bottom:10px">Dónde creo que la tocaste</p><div id="cands"></div><p id="why" class="soft" style="margin-top:10px"></p></div></div>
+  <div class="duo" id="notes"><div><h2>Te escucho</h2><div class="big" id="nname" aria-live="polite"></div><p id="nsub" class="soft">Toca tu guitarra, o el mástil de abajo.</p></div><div><p style="font-weight:500;margin-bottom:10px">Dónde creo que la tocaste</p><div id="cands"></div><p id="why" class="soft" style="margin-top:10px"></p></div></div>
   <div id="log" aria-label="Últimas notas"></div>
-  <div id="chords" hidden style="display:grid;gap:18px"><div class="row" id="clist"></div><div class="duo"><div><h2 id="cgoal"></h2><div class="big" id="cname">–</div></div><p id="cmsg" role="status" style="font-size:19px;max-width:44ch"></p></div></div>
+  <div id="chords" hidden style="display:grid;gap:18px"><div class="row" id="clist"></div><div class="duo"><div><h2 id="cgoal"></h2><div class="big" id="cname"></div></div><p id="cmsg" role="status" style="font-size:19px;max-width:44ch"></p></div></div>
 </section>
 
 <style>#curve{width:100%;height:clamp(200px,34vh,340px);display:block}</style>
@@ -132,7 +143,7 @@ main>section{display:grid;gap:18px}
   <div class="row" id="btarget"></div>
   <h2 id="bmsg" role="status">Toca una nota y empújala hasta la franja</h2>
   <canvas id="curve" role="img" aria-label="Curva de afinación del bend"></canvas>
-  <div class="row"><button id="bsim">Simular un bend</button><p id="bsub" class="soft">Buen lugar para empezar: cuerda 2, traste 8.</p></div>
+  <div class="row"><button id="bsim">Ver un ejemplo</button><p id="bsub" class="soft">Buen lugar para empezar: cuerda 2, traste 8.</p></div>
 </section>
 
 <style>#cam{position:relative;background:#eef1f4;border-radius:12px;overflow:hidden;--ar:1.7778;aspect-ratio:var(--ar);display:grid;place-items:center;margin-inline:auto;width:min(100%,calc(max(230px,100vh - 420px)*var(--ar)))}#vmsg{flex:1 1 260px;min-height:2.2em}#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%}#cam p{padding:20px;max-width:52ch;text-align:center}</style>
@@ -145,7 +156,7 @@ main>section{display:grid;gap:18px}
 <style>#prog{height:8px;background:#edf0f3;border-radius:4px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:var(--red)}
 #res{display:grid;gap:14px}#res div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;border-top:1px solid var(--line);padding-top:12px}#res b{font-size:26px;font-weight:600;line-height:1.1}#res span{grid-column:1/-1;color:var(--soft)}</style>
 <section id="t-prueba" hidden>
-  <div id="pre" style="display:grid;gap:18px"><h2>¿Cuánto acierta con tu guitarra?</h2><p style="max-width:62ch">Son 16 notas, 12 golpes a ritmo, 4 bends y 5 acordes. Antes de cada una tienes unos segundos para colocar la mano, y los roces no cuentan. Toma unos 5 minutos. Cuando la app no coincida con lo que pidió, tú dices si se equivocó ella o fuiste tú.</p><div class="row"><button id="go" class="main">Empezar la prueba</button><label>Tiempo para colocar la mano <select id="preps"><option value="2">2 segundos</option><option value="4">4 segundos</option><option value="6">6 segundos</option><option value="10">10 segundos</option></select></label><p id="gosub" class="soft"></p></div></div>
+  <div id="pre" style="display:grid;gap:18px"><h2>Prueba qué tan bien te escucha</h2><p style="max-width:62ch">Te pido 16 notas, 12 golpes a ritmo, 4 bends y 5 acordes. Toma unos 5 minutos. Si no coincidimos, tú dices quién se equivocó.</p><label>Tiempo para colocar la mano <select id="preps"><option value="2">2 segundos</option><option value="4">4 segundos</option><option value="6">6 segundos</option><option value="10">10 segundos</option></select></label><div class="row"><button id="go" class="main">Empezar la prueba</button><p id="gosub" class="soft"></p></div></div>
   <div id="run" hidden style="display:grid;gap:18px"><div id="prog"><i></i></div><p id="rk" class="soft"></p><h2 id="rq" aria-live="polite"></h2><div id="rn" class="big" style="font-size:88px;min-height:88px;color:var(--red)" aria-hidden="true"></div><p id="rs" role="status" style="font-size:19px;min-height:1.5em"></p><div class="row" id="rb"></div></div>
   <div id="out" hidden style="display:grid;gap:18px"><h2 id="oh"></h2><div id="res"></div><div class="row"><button id="copy" class="main">Copiar resultado</button><button id="again">Repetir</button><p id="cmsg2" class="soft" role="status"></p></div></div>
 </section>
@@ -158,11 +169,11 @@ footer{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line)
 </style>
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 
-<script src="engine.js?v=7"></script>
-<script src="songs.js?v=7"></script>
-<script src="analysis.js?v=7"></script>
-<script src="lab.js?v=7"></script>
-<script src="play.js?v=7"></script>
+<script src="engine.js?v=8"></script>
+<script src="songs.js?v=8"></script>
+<script src="analysis.js?v=8"></script>
+<script src="lab.js?v=8"></script>
+<script src="play.js?v=8"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -214,7 +225,6 @@ async function checkChord(ns, on, pm = false, att = 1) {
   return { ...r, touch, text: t[0] || '' };
 }
 /* ---------- Conexión ---------- */
-$('#plug').onclick = () => { const s = $('#setup'); s.hidden = !s.hidden; openMix(false); $('#plug').setAttribute('aria-expanded', !s.hidden); };
 async function plug(id) {
   const msg = $('#micmsg'); msg.textContent = 'Pidiendo permiso…'; await audio();
   if (!navigator.mediaDevices?.getUserMedia) { msg.textContent = 'Este navegador no da acceso al audio. Abre la página en Chrome, en tu Mac.'; return; }
@@ -243,8 +253,6 @@ function mixUI() { for (const k in VN) { $('#v-' + k).value = vol[k]; $('#t-' + 
 async function taste(k) { await audio(); if (player.on || test) return; const t = ctx.currentTime + 0.03; if (k === 'clk') { click(t, 1); return click(t + 0.35); } const y = P.pluck(ctx.sampleRate, k === 'song' ? 6 : 3, k === 'song' ? 3 : 2, { dur: 0.9, vel: 0.6 }), b = ctx.createBuffer(1, y.length, ctx.sampleRate), s = ctx.createBufferSource(), g = ctx.createGain(); b.copyToChannel(y, 0); s.buffer = b; g.gain.value = 0.7; s.connect(g); g.connect(k === 'song' ? songBus : gtBus); s.start(t); }
 for (const k in VN) { const e = $('#v-' + k); e.oninput = () => { vol[k] = +e.value; store.set('vol', vol); levels(); mixUI(); }; e.onchange = () => taste(k); }
 $('#v-in').oninput = e => { setInp({ g: +e.target.value }); levels(); mixUI(); }; $('#v-mon').oninput = e => { setInp({ mon: +e.target.value }); levels(); mixUI(); };
-const openMix = o => { $('#mix').hidden = !o; $('#snd').setAttribute('aria-expanded', o); if (o) { $('#setup').hidden = true; $('#plug').setAttribute('aria-expanded', false); mixUI(); devices(); } };
-$('#snd').onclick = () => openMix($('#mix').hidden); $('#mixok').onclick = () => { openMix(false); $('#snd').focus(); }; addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#mix').hidden) $('#mixok').click(); });
 $('#stri').value = strict(); $('#stri').onchange = e => store.set('strict', +e.target.value);
 $('#mixdef').onclick = () => { vol = { ...VOL }; store.set('vol', vol); store.set('strict', 1); $('#stri').value = 1; if (source === 'mic') setInp({ g: 50, mon: 0 }); levels(); mixUI(); };
 async function devices() {
@@ -261,7 +269,7 @@ $('#auto').onclick = async () => {
   m.textContent = raw > 0.97 ? 'Llega saturada desde tu interfaz. Baja ahí la perilla de la entrada y vuelve a ajustar.' : 0.6 / raw > 4 ? 'Llega muy bajita, la subí al máximo. Sube también la perilla en tu interfaz.' : 'Listo, tu entrada quedó en buen nivel.';
 };
 $('#mic').onclick = () => plug(); $('#dev').onchange = e => plug(e.target.value); $('#unplug').onclick = () => unplug();
-function status() { const b = $('#plug'), m = source === 'mic'; mixUI(); b.textContent = m ? 'Guitarra conectada' : 'Conectar guitarra'; b.className = m ? 'on' : 'main'; $('#bsim').hidden = m; const bd = $('#bdemo'); if (bd) bd.hidden = m; $('#gosub').textContent = m ? 'Con tu guitarra real.' : 'Sin guitarra conectada verás una demostración que se toca sola.'; }
+function status() { const b = $('#plug'), m = source === 'mic'; mixUI(); b.textContent = m ? 'Guitarra conectada' : 'Conectar guitarra'; b.className = m ? 'ready' : 'main'; document.body.classList.toggle('mic', m); $('#setok').hidden = !m; $('#setup h3').textContent = m ? 'Tu guitarra está conectada' : 'Conecta tu guitarra'; $('#bsim').hidden = m; $('#gosub').textContent = m ? 'Con tu guitarra real.' : 'Sin guitarra conectada verás una demostración que se toca sola.'; }
 
 /* ---------- Mástil ---------- */
 let marks = [], goal = [], mutes = [], live = [], liveT = 0, geo, wantN = 0, tun = P.OPEN; const strv = {};
@@ -360,10 +368,10 @@ let mode = 'n', chord = 'Em'; const es = n => { const m = /^([A-G]#?)(.*)$/.exec
 const shape = n => CH[n].map((f, i) => ({ s: 6 - i, f })).filter(p => p.f >= 0), pcs = n => [...new Set(shape(n).map(p => (P.OPEN[p.s - 1] + p.f) % 12))];
 $('#clist').innerHTML = Object.keys(CH).map(n => `<button data-c="${n}">${n}</button>`).join('');
 $('#clist').onclick = async e => { const b = e.target.closest('button'); if (!b) return; chord = b.dataset.c; chordView(); await audio(); if (source === 'sim') strum(CH[chord]); };
-function chordView() { $$('#clist button').forEach(b => b.classList.toggle('on', b.dataset.c === chord)); $('#cgoal').textContent = 'Pon ' + es(chord); $('#cname').textContent = '–'; $('#cmsg').textContent = source === 'mic' ? 'El número es el dedo: 1 índice, 2 medio, 3 anular, 4 meñique. Rasguea una vez y déjalo sonar.' : 'Pulsa el acorde para oírlo.'; goal = shape(chord); window.PuaSongs.fingers(goal, 1); mutes = [1, 2, 3, 4, 5, 6].filter(s => !goal.some(p => p.s === s)); marks = []; dots(); }
+function chordView() { $$('#clist button').forEach(b => b.classList.toggle('on', b.dataset.c === chord)); $('#cgoal').textContent = 'Pon ' + es(chord); $('#cname').textContent = ''; $('#cmsg').textContent = source === 'mic' ? 'El número es el dedo: 1 índice, 2 medio, 3 anular, 4 meñique. Rasguea una vez y déjalo sonar.' : 'Pulsa el acorde para oírlo.'; goal = shape(chord); window.PuaSongs.fingers(goal, 1); mutes = [1, 2, 3, 4, 5, 6].filter(s => !goal.some(p => p.s === s)); marks = []; dots(); }
 function compare(n, c) { const w = pcs(n), miss = w.filter(p => !c.pcs.includes(p)), extra = c.pcs.filter(p => !w.includes(p)); return { ok: c.name === n || (!miss.length && !extra.length), miss, extra }; }
-async function chordHeard(c) { const want = chord, k = await checkChord(shape(want).map(p => ({ ...p, m: P.OPEN[p.s - 1] + p.f })), c.t); if (want !== chord) return; if (k) { played(k.str.map(p => ({ s: p.s, f: p.f, ok: p.ok })), k.ok, 1500); $('#cname').textContent = k.ok ? chord : c.name && c.name !== chord ? c.name : '–'; $('#cmsg').textContent = k.ok ? (k.extra.length ? k.text + '.' : `Eso es ${es(chord)}. Suenan las ${k.str.length} cuerdas.`) : k.text + '.'; return; } const r = compare(chord, c); played(shape(chord).map(p => ({ ...p, ok: r.ok || !r.miss.includes((P.OPEN[p.s - 1] + p.f) % 12) })), r.ok, 1300); $('#cname').textContent = c.name || '–'; $('#cmsg').textContent = r.ok ? `Eso es ${es(chord)}.` : (r.miss.length ? `Falta ${r.miss.map(p => P.PC[p]).join(' y ')}. ` : '') + (r.extra.length ? `Se coló ${r.extra.map(p => P.PC[p]).join(' y ')}. ` : '') + 'Revisa que cada cuerda suene limpia, una por una.'; }
-$('#mode').onclick = e => { const m = e.target.dataset.m; if (!m) return; mode = m; $$('#mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('#notes').hidden = $('#log').hidden = m === 'c'; $('#chords').hidden = m !== 'c'; goal = []; mutes = []; marks = []; if (m === 'c') chordView(); dots(); if (det) det.chordMode = chordOn(); };
+async function chordHeard(c) { const want = chord, k = await checkChord(shape(want).map(p => ({ ...p, m: P.OPEN[p.s - 1] + p.f })), c.t); if (want !== chord) return; if (k) { played(k.str.map(p => ({ s: p.s, f: p.f, ok: p.ok })), k.ok, 1500); $('#cname').textContent = k.ok ? chord : c.name && c.name !== chord ? c.name : ''; $('#cmsg').textContent = k.ok ? (k.extra.length ? k.text + '.' : `Eso es ${es(chord)}. Suenan las ${k.str.length} cuerdas.`) : k.text + '.'; return; } const r = compare(chord, c); played(shape(chord).map(p => ({ ...p, ok: r.ok || !r.miss.includes((P.OPEN[p.s - 1] + p.f) % 12) })), r.ok, 1300); $('#cname').textContent = c.name || '–'; $('#cmsg').textContent = r.ok ? `Eso es ${es(chord)}.` : (r.miss.length ? `Falta ${r.miss.map(p => P.PC[p]).join(' y ')}. ` : '') + (r.extra.length ? `Se coló ${r.extra.map(p => P.PC[p]).join(' y ')}. ` : '') + 'Revisa que cada cuerda suene limpia, una por una.'; }
+function setMode(m) { mode = m; $('#notes').hidden = $('#log').hidden = m === 'c'; $('#chords').hidden = m !== 'c'; }
 
 /* ---------- Bends ---------- */
 const BT = [[100, 'Medio tono'], [200, 'Un tono'], [300, 'Tono y medio'], [0, 'Vibrato']]; let target = 200, bend = null;
@@ -478,13 +486,20 @@ function finish(T) {
 $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(report); $('#cmsg2').textContent = 'Copiado. Pégalo en el chat.'; } catch { $('#cmsg2').textContent = 'No pude copiar. Toma una captura de esta pantalla.'; } };
 
 /* ---------- Secciones ---------- */
-const TABS = { canciones: 'Canciones', afinar: 'Afinar', tocar: 'Tocar', bends: 'Bends', camara: 'Cámara', prueba: 'Prueba' }; let tab = 'canciones';
-$('nav').innerHTML = Object.entries(TABS).map(([k, n]) => `<button role="tab" id="b-${k}" data-t="${k}">${n}</button>`).join('');
+// tres lugares: tus canciones, practicar algo suelto y afinar
+const TABS = { canciones: 1, afinar: 1, tocar: 1, bends: 1, camara: 1, prueba: 1 }, TOP = { canciones: 'Canciones', practicar: 'Practicar', afinar: 'Afinar' }, SUB = { tocar: 'Notas', acordes: 'Acordes', bends: 'Bends', camara: 'Cámara', prueba: 'Prueba' }; let tab = 'canciones';
+const tb = o => Object.entries(o).map(([k, n]) => `<button role="tab" id="b-${k}" data-t="${k}">${n}</button>`).join(''); $('nav').innerHTML = tb(TOP); $('#sub').innerHTML = tb(SUB);
 function go(t) {
-  if (!TABS[t]) t = 'canciones'; if (tab === 'canciones' && t !== tab) { player?.leave(); hand(null); wantN = 0; tun = P.OPEN; neck(); } if (teaching) $('#print').click(); if (test) { test = null; waiters = []; $('#rb').replaceChildren(); } $('#run').hidden = $('#out').hidden = true; $('#pre').hidden = false; tab = t; store.set('tab2', t); if (ctx) hush();
-  for (const k in TABS) { $('#t-' + k).hidden = k !== t; $('#b-' + k).setAttribute('aria-selected', k === t); } goal = []; mutes = []; live = []; marks = []; if (t === 'tocar' && mode === 'c') chordView(); if (det) { det.tuner = t === 'afinar'; det.chordMode = chordOn() || t === 'canciones'; } dots(); drawCurve(); if (t === 'canciones') player?.enter();
+  if (t === 'practicar') t = store.get('sub', 'tocar'); const key = t; if (t === 'acordes' || t === 'tocar') { setMode(t === 'acordes' ? 'c' : 'n'); t = 'tocar'; } if (!TABS[t]) t = 'canciones'; if (tab === 'canciones' && t !== tab) { player?.leave(); hand(null); wantN = 0; tun = P.OPEN; neck(); } if (teaching) $('#print').click(); if (test) { test = null; waiters = []; $('#rb').replaceChildren(); } $('#run').hidden = $('#out').hidden = true; $('#pre').hidden = false; tab = t; store.set('tab2', key); if (SUB[key]) store.set('sub', key); $('#sub').hidden = !SUB[key]; $$('#sub button').forEach(b => { const o = b.dataset.t === key; b.classList.toggle('on', o); b.setAttribute('aria-selected', o); }); $$('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === (SUB[key] ? 'practicar' : t))); if (ctx) hush();
+  for (const k in TABS) $('#t-' + k).hidden = k !== t; goal = []; mutes = []; live = []; marks = []; if (t === 'tocar' && mode === 'c') chordView(); if (det) { det.tuner = t === 'afinar'; det.chordMode = chordOn() || t === 'canciones'; } dots(); drawCurve(); if (t === 'canciones') player?.enter();
 }
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
+// "Canciones" siempre lleva a la lista, también desde dentro de una canción
+const nav = t => { if (t !== tab) go(t); if (t === 'canciones') player.home(); }; $('nav').onclick = $('#sub').onclick = e => { const b = e.target.closest('button'); if (b) nav(b.dataset.t); }; $('#home').onclick = () => nav('canciones');
+// paneles que se abren encima: uno a la vez, y se cierran con Escape o tocando fuera. El mástil no los cierra
+const POP = [['#snd', '#mix'], ['#plug', '#setup'], ['#bopt', '#opts'], ['#bmix', '#recbox']], pop = (id, o) => { for (const [b, x] of POP) { const v = x === id && o; $(x).hidden = !v; $(b).setAttribute('aria-expanded', v); } if (id === '#mix' && o) { mixUI(); devices(); } };
+for (const [b, x] of POP) $(b).onclick = () => pop(x, $(x).hidden);
+addEventListener('pointerdown', e => { if (POP.some(([, x]) => !$(x).hidden) && !e.target.closest('.pop, footer, ' + POP.map(x => x[0]).join())) pop(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { const o = POP.find(([, x]) => !$(x).hidden); if (o) { pop(); $(o[0]).focus(); } } }); $('#mixok').onclick = () => { pop(); $('#snd').focus(); }; $('#setok').onclick = () => { pop(); $('#plug').focus(); };
 (function level() { if (det) { const p = Math.min(1, det.peak), m = $('#meter i'); m.style.width = 100 * Math.pow(p, 0.5) + '%'; const hot = source === 'mic' ? det.peak / inBus.gain.value > 0.97 : p > 0.97, im = $('#inm i'); im.style.width = 100 * Math.pow(p, 0.5) + '%'; im.style.background = hot ? 'var(--red)' : 'var(--ok)'; m.style.background = hot ? 'var(--red)' : 'var(--ok)'; } requestAnimationFrame(level); })();
 neck(); status(); 
 const app2 = (b, at, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(songBus); s.start(Math.max(at, ctx.currentTime)); const v = { src: s, g }; voices.push(v); s.onended = () => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); }; };
