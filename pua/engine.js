@@ -213,7 +213,7 @@
 
   /* ---------- ¿En qué cuerda y traste? ---------- */
   const places = (m, maxFret = 21) => OPEN.map((o, i) => ({ s: i + 1, f: m - o })).filter(p => p.f >= 0 && p.f <= maxFret);
-  // ctx: {B, prints:[6], tips:[{fret,str}], last:{f}}
+  // ctx: {B, prints:[6], last:{f}}
   function locate(m, ctx = {}) {
     const c = places(m); if (!c.length) return [];
     for (const p of c) {
@@ -221,10 +221,6 @@
       if (ctx.last && p.f > 0) w *= 0.45 + 0.55 * Math.exp(-((p.f - ctx.last.f) ** 2) / 18);
       if (p.f > 12) w *= 0.6;
       if (ctx.B && ctx.prints && ctx.prints[p.s - 1]) { const d = Math.log(ctx.B / (ctx.prints[p.s - 1] * Math.pow(2, p.f / 6))); w *= Math.exp(-d * d / (2 * 0.22 * 0.22)) + 0.01; why.push('huella'); }
-      if (ctx.tips && ctx.tips.length) {
-        let g = 0.35; if (p.f > 0) { g = 0; for (const k of ctx.tips) { const df = k.fret - (p.f - 0.35), ds = k.str - p.s; g = Math.max(g, Math.exp(-df * df / 1.1 - ds * ds / 1.6)); } }
-        w *= g + 0.03; why.push('cámara');
-      }
       p.w = w; p.why = why;
     }
     const s = c.reduce((a, p) => a + p.w, 0); c.forEach(p => p.p = p.w / s); return c.sort((a, b) => b.p - a.p);
@@ -302,20 +298,5 @@
     return y;
   }
 
-  /* ---------- Cámara: del video al mástil ---------- */
-  // 4 puntos: cejuela c6, cejuela c1, traste 12 c1, traste 12 c6
-  function homography(p) {
-    const q = [[0, 1], [0, 0], [0.5, 0], [0.5, 1]], A = [];
-    p.forEach(([x, y], i) => { const [u, v] = q[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); });
-    for (let c = 0; c < 8; c++) {
-      let b = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[b][c])) b = r;
-      if (Math.abs(A[b][c]) < 1e-12) return null; [A[c], A[b]] = [A[b], A[c]];
-      for (let r = 0; r < 8; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let j = c; j < 9; j++) A[r][j] -= k * A[c][j]; }
-    }
-    const h = A.map((r, i) => r[8] / r[i]);
-    return (x, y) => { const w = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
-  }
-  const neckPos = (H, x, y) => { const [u, v] = H(x, y); return u >= 0.97 ? null : { fret: -12 * Math.log2(1 - u), str: 1 + 5 * v }; };
-
-  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, fitsHard, earInput, earChord, pluck, homography, neckPos };
+  root.Pua = { OPEN, SIM_B, PC, PCE, KIND, hz, midi, median, Detector, bendOf, stringPrint, places, locate, chordOf, chordName, fits, fitsHard, earInput, earChord, pluck };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
