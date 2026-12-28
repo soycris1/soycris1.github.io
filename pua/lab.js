@@ -5,7 +5,7 @@ window.PuaRec = function (env) {
   const FLAT = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
   async function able() { if (can === null) try { const r = await fetch('lab-worker.js', { method: 'HEAD', cache: 'no-store' }); can = r.ok && typeof Worker !== 'undefined'; } catch { can = false; } return can; }
   const gpu = async () => { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; } };
-  function worker() { if (!w) { w = new Worker('lab-worker.js?v=25', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
+  function worker() { if (!w) { w = new Worker('lab-worker.js?v=26', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
   const kill = () => { w?.terminate(); w = null; };
   const talk = (msg, tr, H = {}) => new Promise((ok, no) => { on = { ...H, err: d => { kill(); no(new Error(d.msg)); } }; const end = H.end; on[end] = d => ok(d); worker().postMessage(msg, tr || []); });
   async function decode(file) { let b; try { b = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error('No pude leer ese audio. Prueba con un MP3 o WAV'); } const L = b.getChannelData(0).slice(), R = b.numberOfChannels > 1 ? b.getChannelData(1).slice() : L.slice(); return { L, R, dur: b.duration }; }

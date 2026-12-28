@@ -1,5 +1,5 @@
 /* Púa: trabaja una grabación fuera de la pantalla: separa, analiza, mezcla y cuadra partituras. */
-import './analysis.js?v=25';
+import './analysis.js?v=26';
 import * as ort from './ort/ort.webgpu.bundle.min.mjs';
 const A = self.PuaLab, MODEL = 'https://huggingface.co/kramp/htdemucs-6s-webgpu-onnx/resolve/main/htdemucs_6s.onnx', N = 343980, KEYS = ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'];
 ort.env.wasm.wasmPaths = new URL('./ort/', import.meta.url).href; ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error';
