@@ -5,7 +5,7 @@ window.PuaRec = function (env) {
   const FLAT = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
   async function able() { if (can === null) try { const r = await fetch('lab-worker.js', { method: 'HEAD', cache: 'no-store' }); can = r.ok && typeof Worker !== 'undefined'; } catch { can = false; } return can; }
   const gpu = async () => { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; } };
-  function worker() { if (!w) { w = new Worker('lab-worker.js?v=17', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
+  function worker() { if (!w) { w = new Worker('lab-worker.js?v=18', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
   const kill = () => { w?.terminate(); w = null; };
   const talk = (msg, tr, H = {}) => new Promise((ok, no) => { on = { ...H, err: d => { kill(); no(new Error(d.msg)); } }; const end = H.end; on[end] = d => ok(d); worker().postMessage(msg, tr || []); });
   async function decode(file) { let b; try { b = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error('No pude leer ese audio. Prueba con un MP3 o WAV'); } const L = b.getChannelData(0).slice(), R = b.numberOfChannels > 1 ? b.getChannelData(1).slice() : L.slice(); return { L, R, dur: b.duration }; }
@@ -64,7 +64,7 @@ window.PuaRec = function (env) {
   }
   // k: cuántos medios pulsos se mueve (con signo), from: desde qué segundo
   function shift(s, k, from) {
-    const R = s.rec, sc = s.tracks[s.track ?? s.best]?.sc; R.undo ||= keepOf(s); const B0 = R.beats, E0 = R.e8 || B0.map(() => 2), G = []; B0.forEach((b, i) => { const z = B0[i + 1]; if (z === undefined) return void G.push(b); for (let j = 0; j < E0[i]; j++) G.push(b + (z - b) * j / E0[i]); });
+    const R = s.rec, sc = s.tracks[s.track ?? s.best]?.sc ?? [...R.scores].filter(x => x.bars).sort((a, b) => (b.fit || 0) - (a.fit || 0))[0]?.id; R.undo ||= keepOf(s); const B0 = R.beats, E0 = R.e8 || B0.map(() => 2), G = []; B0.forEach((b, i) => { const z = B0[i + 1]; if (z === undefined) return void G.push(b); for (let j = 0; j < E0[i]; j++) G.push(b + (z - b) * j / E0[i]); });
     const iv = G[1] - G[0], ivz = G.at(-1) - G.at(-2), near = t => { let lo = 0, hi = G.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (G[m] < t) lo = m + 1; else hi = m; } return lo && Math.abs(G[lo - 1] - t) < Math.abs(G[lo] - t) ? lo - 1 : lo; }, at = j => j < 0 ? G[0] + j * iv : j >= G.length ? G.at(-1) + (j - G.length + 1) * ivz : G[j];
     const warp = t => { if (t < from - 0.02) return t; if (t <= G[0]) return t + k * iv; if (t >= G.at(-1)) return t + k * ivz; let j = near(t); if (G[j] > t) j--; const u = (t - G[j]) / (at(j + 1) - G[j]); return at(j + k) + u * (at(j + k + 1) - at(j + k)); };
     if (sc) { for (const t of s.tracks) if (t.sc === sc) { const o = t.notes.map(n => ({ ...n, t: warp(n.t), d: Math.max(0.05, warp(n.t + n.d) - warp(n.t)) })); t.notes = o.filter(n => n.t >= 0 && n.t < s.len).sort((a, b) => a.t - b.t || (b.s || 0) - (a.s || 0)); t.count = t.notes.length; } const x = R.scores.find(z => z.id === sc); if (x?.bars) x.bars = x.bars.map(b => ({ ...b, t: warp(b.t) })).filter((b, i, a) => b.t >= 0 && b.t < s.len && (!i || b.t > a[i - 1].t + 0.1)); grid(s); return 'score'; }
