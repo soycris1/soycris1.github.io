@@ -1,5 +1,5 @@
 /* Púa: trabaja una grabación fuera de la pantalla: separa, analiza, mezcla y cuadra partituras. */
-import './analysis.js';
+import './analysis.js?v=15';
 import * as ort from './ort/ort.webgpu.bundle.min.mjs';
 const A = self.PuaLab, MODEL = 'https://huggingface.co/kramp/htdemucs-6s-webgpu-onnx/resolve/main/htdemucs_6s.onnx', N = 343980, KEYS = ['drums', 'bass', 'other', 'vocals', 'guitar', 'piano'];
 ort.env.wasm.wasmPaths = new URL('./ort/', import.meta.url).href; ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error';
@@ -37,6 +37,9 @@ self.onmessage = async e => {
       const hl = A.half(m.L), hr = A.half(m.R), full = A.mono(hl, hr); let st = null, src = { full };
       if (m.sep) { const s = await separate(m.L, m.R, m.url || MODEL), M = {}; for (const k in s) M[k] = A.mono(...s[k]); const rest = full.slice(); for (const k in M) for (let i = 0; i < rest.length; i++) rest[i] -= M[k][i] || 0; src = { full, ...M, rest }; st = {}; for (const k in s) st[k] = s[k].map(i16); }
       const run = await pitch(), rec = await A.analyse(src, run, (k, v) => k === 'notes%' ? post({ type: 'prog', k: 'notes', p: v }) : post({ type: 'step', k, v })); cur = { L: m.L, R: m.R, st }; post({ type: 'done', rec, stems: st });
+    } else if (m.cmd === 'redo') {
+      const hl = A.half(cur.L), hr = A.half(cur.R), full = A.mono(hl, hr); let src = { full }; if (cur.st) { const M = {}; for (const k in cur.st) M[k] = A.mono(...cur.st[k].map(f32)); const rest = full.slice(); for (const k in M) for (let i = 0; i < rest.length; i++) rest[i] -= M[k][i] || 0; src = { full, ...M, rest }; }
+      post({ type: 'redone', rec: await A.analyse(src, await pitch(), (k, v) => k === 'notes%' ? post({ type: 'prog', k: 'notes', p: v }) : post({ type: 'step', k, v })) });
     } else if (m.cmd === 'load') { cur = { L: m.L, R: m.R, st: m.stems }; post({ type: 'loaded', id: m.id }); }
     else if (m.cmd === 'mix') { const [L, R] = mix(m.g); post({ type: 'mix', id: m.id, L, R }, [L.buffer, R.buffer]); }
     else if (m.cmd === 'align') { const full = A.half(A.mono(A.half(cur.L), A.half(cur.R))), r = await A.alignScore({ ...m.rec, voz: [] }, m.score, full, k => post({ type: 'step', k: 'al-' + k }), m.forced); const T = Float64Array.from(m.times, t => r.at(t)); post({ type: 'aligned', shift: r.shift, quality: r.quality, how: r.report.how, chords: r.report.chords, diffs: r.report.diffs, times: T }, [T.buffer]); }

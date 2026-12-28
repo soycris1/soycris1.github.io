@@ -25,14 +25,25 @@ function tempoOf(o,fps){const lmin=Math.floor(fps*60/200),lmax=Math.ceil(fps*60/
   // un pulso de verdad también se repite a los 2 y a los 4 (compás); un falso pulso de 3 corcheas no
   let best=lmin,bs=-1;for(let L=lmin;L<=lmax;L++){const bpm=60*fps/L,w=Math.exp(-.5*(Math.log2(bpm/115)/.8)**2),s=w*(ac[L]+.7*pk(2*L)+.9*pk(4*L)+.4*pk(L/2)-.35*pk(L/3)-.25*pk(1.5*L));if(s>bs){bs=s;best=L}}
   const a=ac[best-1]||ac[best],b=ac[best],c=ac[best+1]||ac[best],den=a-2*b+c,p=best+(den?.5*(a-c)/den:0);return Math.max(lmin,Math.min(lmax,p))}
-function beatTrack(o,p){const N=o.length,C=new Float32Array(N),B=new Int32Array(N).fill(-1),tight=100;
-  for(let t=0;t<N;t++){let best=-1e9,bi=-1;const a=Math.max(0,Math.round(t-2*p)),z=Math.round(t-p/2);for(let u=a;u<=z;u++){const s=C[u]-tight*Math.log((t-u)/p)**2;if(s>best){best=s;bi=u}}C[t]=o[t]+(bi>=0?Math.max(0,best):0);B[t]=bi>=0&&best>0?bi:-1}
-  let t=N-1,bv=-1;for(let u=Math.max(0,Math.floor(N-p));u<N;u++)if(C[u]>bv){bv=C[u];t=u}const out=[];while(t>=0){out.push(t);t=B[t]}return out.reverse()}
-function beatsOf(x,sr){const E=onsetEnv(x,sr),p=tempoOf(E.o,E.fps),fr=beatTrack(E.o,p);let beats=fr.map(f=>f/E.fps+E.off+.022);
+/* velocidad en cada momento: autocorrelación por ventanas y el camino más creíble (sigue cambios de sección y a músicos en vivo) */
+function tempoPath(o,fps,p0){const N=o.length,hop=Math.round(fps),half=Math.round(fps*4.5),nW=Math.max(1,Math.ceil(N/hop)),nB=65,lag=Array.from({length:nB},(_,b)=>p0*Math.pow(2,(b-32)/48)),S=[];
+  for(let w=0;w<nW;w++){const c=w*hop,a=Math.max(0,c-half),z=Math.min(N,c+half);let e=1e-6;for(let t=a;t<z;t++)e+=o[t]*o[t];const mem={},ac=L=>{L=Math.round(L);if(mem[L]!==undefined)return mem[L];let v=0;for(let t=a;t+L<z;t++)v+=o[t]*o[t+L];return mem[L]=v/e*(z-a)/Math.max(1,z-a-L)},pk=x=>Math.max(ac(x-.6),ac(x),ac(x+.6));
+    S.push(lag.map((L,b)=>pk(L)+.7*pk(2*L)+.9*pk(4*L)+.4*pk(L/2)-.35*pk(L/3)-.25*pk(1.5*L)-.9*Math.pow((b-32)/48,2)))}
+  const V=[S[0].slice()],B=[];for(let w=1;w<nW;w++){const P=V[w-1],v=[],bk=[];let m=-1e9,mi=0;P.forEach((x,q)=>{if(x>m){m=x;mi=q}});for(let b=0;b<nB;b++){let best=m-1.6,bi=mi;for(let q=Math.max(0,b-3);q<=Math.min(nB-1,b+3);q++){const c=P[q]-.09*Math.abs(q-b);if(c>best){best=c;bi=q}}v.push(best+S[w][b]);bk.push(bi)}V.push(v);B.push(bk)}
+  let b=0;V[nW-1].forEach((x,q)=>{if(x>V[nW-1][b])b=q});const path=[b];for(let w=nW-1;w>0;w--)path.unshift(b=B[w-1][b]);
+  return t=>{const f=Math.max(0,Math.min(nW-1,t/hop)),i=Math.floor(f),u=f-i,A=lag[path[i]],Z=lag[path[Math.min(nW-1,i+1)]];return Math.abs(Math.log(A/Z))>.08?(u<.5?A:Z):A*(1-u)+Z*u}}
+/* un compás de 7/8 deja un hueco de pulso y medio: se permite, pero tiene que valer la pena */
+function beatTrack(o,per,JC){const N=o.length,C=new Float32Array(N),B=new Int32Array(N).fill(-1),tight=400;
+  for(let t=0;t<N;t++){const p=per(t);let best=-1e9,bi=-1;const a=Math.max(0,Math.round(t-1.75*p)),z=Math.round(t-p*.6);for(let u=a;u<=z;u++){const r=(t-u)/p,l1=Math.log(r),l2=Math.log(r/1.5),s=C[u]-Math.min(tight*l1*l1,JC+tight*l2*l2);if(s>best){best=s;bi=u}}C[t]=o[t]+(bi>=0?Math.max(0,best):0);B[t]=bi>=0&&best>0?bi:-1}
+  let t=N-1,bv=-1;for(let u=Math.max(0,Math.floor(N-per(N-1)));u<N;u++)if(C[u]>bv){bv=C[u];t=u}const out=[];while(t>=0){out.push(t);t=B[t]}return out.reverse()}
+function beatsOf(x,sr){const E=onsetEnv(x,sr),p=tempoOf(E.o,E.fps),per=tempoPath(E.o,E.fps,p),mix=E.o.map((v,i)=>KO*v+KL*E.low[i]),fr=beatTrack(mix,per,KJ);let beats=fr.map(f=>f/E.fps+E.off+.022);
   const iv=p/E.fps;if(beats.length<4){beats=[];for(let t=E.off;t<x.length/sr;t+=iv)beats.push(t)}
-  while(beats[0]-iv>=0)beats.unshift(beats[0]-iv);const end=x.length/sr;while(beats[beats.length-1]+iv<end)beats.push(beats[beats.length-1]+iv);
+  const i0=per(0)/E.fps,i1=per(E.o.length-1)/E.fps;while(beats[0]-i0>=0)beats.unshift(beats[0]-i0);const end=x.length/sr;while(beats[beats.length-1]+i1<end)beats.push(beats[beats.length-1]+i1);
   const lowAt=b=>{const f=Math.round((b-E.off)*E.fps);let s=0;for(let j=f-1;j<=f+1;j++)s+=E.low[j]||0;return s};
-  return {beats,bpm:Math.round(60/iv),lowAt}}
+  // corcheas que dura cada pulso: 2 normalmente, 3 donde el compás es impar
+  const e8=beats.slice(1).map((b,i)=>{const q=per(Math.max(0,((beats[i]+b)/2-E.off)*E.fps))/E.fps;return (b-beats[i])/q>1.27?3:2});e8.push(2);const D=[];for(let i=0;i+8<beats.length;i++){let n=0;for(let j=i;j<i+8;j++)n+=e8[j];D.push((beats[i+8]-beats[i])/n*2)}D.sort((a,b)=>a-b);
+  return {beats,bpm:Math.round(60/(D[D.length>>1]||iv)),lowAt,e8}}
+const KO=1,KL=1.4,KJ=9;
 
 /* acordes: cromagrama sincronizado al pulso, plantillas y Viterbi */
 function chromaFrames(x,sr){const n=4096,hop=1024,bins=[],bassB=[];for(let k=1;k<n/2;k++){const f=k*sr/n;if(f<40)continue;if(f>2000)break;const pc=((Math.round(69+12*Math.log2(f/440))%12)+12)%12;if(f>=55)bins.push([k,pc]);if(f<=260)bassB.push([k,pc])}
@@ -52,6 +63,13 @@ function chordsOf(x,sr,beats){const F=chromaFrames(x,sr),nb=beats.length-1;if(nb
   for(let i=1;i<nb-1;i++)if(lab[i-1]===lab[i+1]&&lab[i]!==lab[i-1])lab[i]=lab[i-1];
   const segs=[];for(let i=0;i<nb;i++){const L=lab[i];if(L===K-1)continue;const last=segs[segs.length-1];if(last&&last.j===L&&Math.abs(last.t1-beats[i])<1e-6)last.t1=beats[i+1];else segs.push({j:L,t0:beats[i],t1:beats[i+1]})}
   return segs.map(s=>[+s.t0.toFixed(3),+s.t1.toFixed(3),T[s.j].name,T[s.j].r,T[s.j].q])}
+function barsOf(beats,chords,lowAt,e8){const N=beats.length,ch=new Uint8Array(N);chords.forEach(c=>{const i=beats.findIndex(b=>Math.abs(b-c[0])<.02);if(i>=0)ch[i]=1});const lo=beats.map(lowAt),st=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length,d=Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)||1;return a.map(v=>(v-m)/d)},zl=st(lo),zc=st([...ch]),sc=zl.map((v,i)=>.55*Math.max(-2,Math.min(2.5,v))+.85*zc[i]);
+  const LEN={8:0,7:.9,6:.5,4:2.6,10:2.4,5:2.6,9:2.6},Ls=Object.keys(LEN).map(Number),V=Array.from({length:N+1},()=>({})),B=Array.from({length:N+1},()=>({}));
+  for(let i=0;i<Math.min(N,6);i++)V[i][0]=i?-.3:0; // entrada: hasta seis pulsos antes del primer uno
+  for(let i=0;i<N;i++){const from=Object.entries(V[i]);if(!from.length)continue;let s=0;for(let j=i;j<N&&s<10;j++){s+=e8[j];if(LEN[s]===undefined)continue;let best=-1e9,bl=0;for(const [l,v] of from){const c=v-(+l&&+l!==s?1.5:0);if(c>best){best=c;bl=+l}}const v=best+sc[i]-LEN[s];if(!(V[j+1][s]>=v)){V[j+1][s]=v;B[j+1][s]=[i,bl]}}}
+  // final: el último compás puede quedar incompleto
+  let bi=-1,bl=0,bv=-1e9;for(let i=Math.max(1,N-4);i<=N;i++)for(const [l,v] of Object.entries(V[i]))if(+l&&v>bv){bv=v;bi=i;bl=+l}
+  if(bi<0)return beats.filter((_,i)=>i%4===0).map(t=>({t,e8:8}));const out=bi<N?[{t:beats[bi],e8:8}]:[];let i=bi,l=bl;while(l){const [p,pl]=B[i][l];out.unshift({t:beats[p],e8:l});i=p;l=pl}return out}
 function downbeatPhase(beats,chords,lowAt){const sc=[0,0,0,0];beats.forEach((b,i)=>{sc[i%4]+=lowAt(b)});chords.forEach(c=>{const i=beats.findIndex(b=>Math.abs(b-c[0])<.02);if(i>=0)sc[i%4]+=1.5});let k=0;for(let i=1;i<4;i++)if(sc[i]>sc[k])k=i;return k}
 
 /* notas de una sola voz (voz o bajo): YIN y segmentación */
@@ -119,6 +137,11 @@ function beatLock(sb,warp,grid,simF){const W=sb.map(warp),G=grid.G,giv=grid.giv,
   for(let k=0;k<K;k++)if(isNaN(A[k])){let a=k-1;while(a>=0&&isNaN(A[a]))a--;let b=k+1;while(b<K&&isNaN(A[b]))b++;A[k]=a>=0&&b<K?A[a]+(A[b]-A[a])*(k-a)/(b-a):a>=0?A[a]+(k-a)*giv:A[b]-(b-k)*giv}
   for(let k=1;k<K;k++)if(A[k]<=A[k-1])A[k]=A[k-1]+1e-3;
   return {f:t=>{if(t<=sb[0])return A[0]-(sb[0]-t)*((A[1]-A[0])/(sb[1]-sb[0]||1));if(t>=sb[K-1])return A[K-1]+(t-sb[K-1])*((A[K-1]-A[K-2])/(sb[K-1]-sb[K-2]||1));let lo=0,hi=K-2;while(lo<hi){const m=(lo+hi+1)>>1;if(sb[m]<=t)lo=m;else hi=m-1}return A[lo]+(A[lo+1]-A[lo])*(t-sb[lo])/((sb[lo+1]-sb[lo])||1)},locked:ok/K,map:A}}
+// partitura y grabación, corchea contra corchea: así un 7/8 no corre lo que sigue. Puede saltar si a una le falta un pedazo
+function gridLock(sb,G,simF,one,down){const K=sb.length,M=G.length,sim=simF(G),d0=-Math.floor(K*.35),R=Math.max(1,M-Math.floor(K*.35)-d0),lam=12,LS=2,out=2;let V=new Float32Array(R),BP=[];const cost=(k,d)=>{const j=k+d+d0;return j<0||j>=M-1?out:2*(1-sim(k,j))+(one&&one[k]?down[j]?-.35:.35:0)};
+  for(let d=0;d<R;d++)V[d]=cost(0,d);for(let k=1;k<K;k++){let bi=0;for(let d=1;d<R;d++)if(V[d]<V[bi])bi=d;const nv=new Float32Array(R),bp=new Int32Array(R);for(let d=0;d<R;d++){let v=V[d],f=d;if(V[bi]+lam<v){v=V[bi]+lam;f=bi}for(let q=-3;q<=3;q++)if(q&&d+q>=0&&d+q<R&&V[d+q]+LS+.15*Math.abs(q)<v){v=V[d+q]+LS+.15*Math.abs(q);f=d+q}nv[d]=v+cost(k,d);bp[d]=f}V=nv;BP.push(bp)}
+  let d=0;for(let i=1;i<R;i++)if(V[i]<V[d])d=i;const A=new Float64Array(K),iv=(G[M-1]-G[0])/(M-1),at=j=>j<0?G[0]+j*iv:j>=M?G[M-1]+(j-M+1)*iv:G[j];for(let k=K-1;k>=0;k--){A[k]=at(k+d+d0);if(k)d=BP[k-1][d]}for(let k=1;k<K;k++)if(A[k]<=A[k-1])A[k]=A[k-1]+1e-3;
+  return t=>{let lo=0,hi=K-2;while(lo<hi){const m=(lo+hi+1)>>1;if(sb[m]<=t)lo=m;else hi=m-1}return A[lo]+(A[lo+1]-A[lo])*(t-sb[lo])/((sb[lo+1]-sb[lo])||1)}}
 async function alignScore(rec,sc,audioMono,onStep,forced){const fr=chromaFrames(audioMono,11025);let aRaw=fr.ch.map(normChroma);
   // las notas de guitarra ya reconocidas pesan más que el sonido de la mezcla
   if(rec.gt&&rec.gt.length>20){const g=scoreChroma(rec.gt.map(n=>({s:n.t-fr.off,e:n.t+n.d-fr.off,m:n.m})),aRaw.length*CDT,CDT,0);aRaw=aRaw.map((a,i)=>{const b=g[i];if(!a||!b)return a;const o=new Float32Array(12);let n=0;for(let k=0;k<12;k++){o[k]=.35*a[k]+.65*b[k];n+=o[k]*o[k]}n=Math.sqrt(n)||1;for(let k=0;k<12;k++)o[k]/=n;return o})}
@@ -137,9 +160,12 @@ async function alignScore(rec,sc,audioMono,onStep,forced){const fr=chromaFrames(
   // segunda idea: la partitura completa corrida un número entero de pulsos, sin saltos
   if(sc.beats&&sc.beats.length>7&&beats.length>7){const sb=sc.beats,K=sb.length,simF=beatSimF(sb,all,shift,aRaw,fr.off),C=[];for(const g of gridsFor(beats)){const G=g.G,sim=simF(G),r=g.giv/((sb[K-1]-sb[0])/(K-1));if(r<.55||r>1.8)continue;for(let o=-Math.floor(K*.3);o<=G.length-Math.floor(K*.7);o++){let v=0,c=0;for(let k=0;k<K-1;k++){const j=k+o;if(j<0||j>=G.length-1)continue;v+=sim(k,j);c++}if(c>K*.6)C.push({v:v/c*(.9+.1*c/K),o,G,giv:g.giv})}}
     C.sort((x,y)=>y.v-x.v);for(const {o,G,giv} of C.slice(0,6)){const A2=Float64Array.from(sb,(_,k)=>{const j=k+o;return j<0?G[0]+j*giv:j>=G.length?G[G.length-1]+(j-G.length+1)*giv:G[j]});opts.push({tol:.03,how:'beat',locked:1,f:t=>{let lo=0,hi=K-2;while(lo<hi){const m=(lo+hi+1)>>1;if(sb[m]<=t)lo=m;else hi=m-1}return A2[lo]+(A2[lo+1]-A2[lo])*(t-sb[lo])/((sb[lo+1]-sb[lo])||1)}})}}
+  if(sc.b8&&sc.b8.length>15&&beats.length>7){const G8=[];beats.forEach((b,i)=>{const z=beats[i+1];if(z===undefined)return void G8.push(b);const n=rec.e8?.[i]||2;for(let k=0;k<n;k++)G8.push(b+(z-b)*k/n)});const simF=beatSimF(sc.b8,all,shift,aRaw,fr.off),g4=G8.filter((_,i)=>i%2===0),r=((G8[G8.length-1]-G8[0])/(G8.length-1))/((sc.b8[sc.b8.length-1]-sc.b8[0])/(sc.b8.length-1)),dbl=[];G8.forEach((b,i)=>{dbl.push(b);if(i+1<G8.length)dbl.push((b+G8[i+1])/2)});
+    await sleep0();const GG=r>1.5?dbl:r<.68?g4:G8,dn=GG.map(t=>rec.down.some(x=>Math.abs(x-t)<.03));if(rec.e8?.includes(3)||sc.odd)opts.length=0;opts.push({f:gridLock(sc.b8,GG,simF,sc.one,dn),tol:.03,how:'beat',locked:1})}
+  const ones=f=>{if(!sc.one||rec.down.length<4)return 0;let a=0,n=0;sc.b8.forEach((t,k)=>{if(!sc.one[k])return;const x=f(t);if(x<0||x>rec.dur)return;n++;if(rec.down.some(d=>Math.abs(d-x)<.07))a++});return n?a/n:0};
   if(!opts.length)opts.push({f:warp0,tol:0,how:'dtw'});
   const env=onsetEnv(audioMono,11025),score=ps=>alignedSim(aRaw,fr.off,ps)+.25*Math.min(2,onsetSim(env,ps));
-  let pick=null;for(const o of opts){await sleep0();const ps=mk(o.f,o.tol),sim=score(ps)+(o.how==='beat'?.02:0);if(!pick||sim>pick.sim)pick={...o,parts:ps,sim}}
+  let pick=null;for(const o of opts){await sleep0();const ps=mk(o.f,o.tol),sim=score(ps)+(o.how==='beat'?.02:0)+.4*ps.reduce((a,p)=>a+p.notes.length,0)/Math.max(1,all.length)+.12*ones(o.f);if(!pick||sim>pick.sim)pick={...o,parts:ps,sim}}
 
   const parts=pick.parts,warp=pick.f;
   const allN=parts.flatMap(p=>p.notes);let chords;if(sc.chords){chords=sc.chords.map(([s,e,r,q],k)=>{const t0=snapGrid(warp(s),beats,.05),t1=e!=null?snapGrid(warp(e),beats,.05):rec.dur;return [+t0.toFixed(3),+t1.toFixed(3),NAMES[(r+shift+12)%12]+q,(r+shift+12)%12,q]}).filter(c=>c[1]>c[0])}else chords=chordsFromNotes(allN,beats);
@@ -185,7 +211,7 @@ function guitarNotes(raw,beats,o={}){let ns=raw.filter(n=>n.m>=40&&n.m<=86).map(
   const last={};for(const n of res.sort((a,b)=>a.t-b.t||a.m-b.m)){const p=last[n.m];if(p&&p.t+p.d>n.t)p.d=Math.max(.06,n.t-p.t-.01);last[n.m]=n}return res}
 
 /* ---------- una partitura de Púa en el formato que usa el cuadre ---------- */
-function scoreOf(song){const beats=[];song.bars.forEach((b,i)=>{const e=song.bars[i+1]?song.bars[i+1].t:song.len;for(let k=0;k<b.n;k++)beats.push(b.t+(e-b.t)*k/b.n)});return {parts:song.tracks.map(t=>({name:t.name,drum:t.drum,notes:t.notes.filter(n=>!n.x).map(n=>({s:n.t,e:n.t+n.d,m:n.m}))})),beats,chords:null}}
+function scoreOf(song){const beats=[],b8=[],one=[];song.bars.forEach((b,i)=>{const e=song.bars[i+1]?song.bars[i+1].t:song.len,n8=Math.max(1,Math.round(b.n*8/b.d));for(let k=0;k<n8;k++){b8.push(b.t+(e-b.t)*k/n8);one.push(!k)}if(b.d===8&&b.n%2&&b.n%3)for(let k=0;k<b.n-1;k+=2)beats.push(b.t+(e-b.t)*k/b.n);else if(b.d===8&&b.n%2===0&&b.n%3)for(let k=0;k<b.n;k+=2)beats.push(b.t+(e-b.t)*k/b.n);else for(let k=0;k<b.n;k++)beats.push(b.t+(e-b.t)*k/b.n)});return {parts:song.tracks.map(t=>({name:t.name,drum:t.drum,notes:t.notes.filter(n=>!n.x).map(n=>({s:n.t,e:n.t+n.d,m:n.m}))})),beats,b8,one,odd:song.bars.some(b=>b.d===8&&b.n%2),chords:null}}
 
 /* acordes a partir de notas reconocidas: maps = [{fr,nF,g}] ; bajo = [{t,d,m}] */
 function chordsFromMaps(maps,bajo,beats){const nb=beats.length-1;if(nb<1)return [];const S=[],tot=new Float32Array(12);
@@ -207,9 +233,9 @@ async function analyse(src,run,step){const st=step||(()=>{}),sep=!!src.guitar;st
   const ry=sep?(()=>{const o=src.drums.slice();for(let i=0;i<o.length;i++)o[i]+=src.bass[i];return o})():src.full,B=beatsOf(half(ry),11025);
   let bajo=[];if(sep){const lo=half(half(half(src.bass))),tr=await yinTrack(lo,22050/8,35,330,192,55);bajo=snapNotes(trackNotes(tr,{gate:.35,minDur:.08}),B.beats,0).filter(n=>n.m>=26&&n.m<=62)}
   st('notes',B.bpm);const G=await pitchMaps(sep?src.guitar:src.full,run,p=>st('notes%',sep?p*.55:p)),maps=[{...G,g:1}];if(sep){const R=await pitchMaps(src.rest,run,p=>st('notes%',.55+p*.45));maps.push({...R,g:.8})}
-  st('chords');await sleep0();const chords=chordsFromMaps(maps,bajo,B.beats),ph=downbeatPhase(B.beats,chords,B.lowAt),down=B.beats.filter((b,i)=>i%4===ph);
+  st('chords');await sleep0();const chords=chordsFromMaps(maps,bajo,B.beats),bars=barsOf(B.beats,chords,B.lowAt,B.e8),down=bars.map(b=>b.t);
   let gp=0;for(const v of sep?src.guitar:src.full)gp=Math.max(gp,Math.abs(v));const guitar=gp<.01?[]:guitarNotes(mapsToNotes(G),B.beats,{cut:sep?.5:.6});
-  return {beats:B.beats,bpm:B.bpm,down,chords,bajo:bajo.map(n=>[n.m,n.t,n.d]),guitar}}
+  return {beats:B.beats,e8:B.e8,bpm:B.bpm,down,chords,v:2,bajo:bajo.map(n=>[n.m,n.t,n.d]),guitar}}
 
-root.PuaLab={half,dbl,mono,beatsOf,chordsOf,downbeatPhase,pitchMaps,mapsToNotes,guitarNotes,chordsFromMaps,alignScore,scoreOf,analyse,snapGrid,yinTrack,trackNotes};
+root.PuaLab={barsOf,half,dbl,mono,beatsOf,chordsOf,downbeatPhase,pitchMaps,mapsToNotes,guitarNotes,chordsFromMaps,alignScore,scoreOf,analyse,snapGrid,yinTrack,trackNotes};
 })(typeof globalThis!=='undefined'?globalThis:self);

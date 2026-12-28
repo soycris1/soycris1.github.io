@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 25C7 21 1 11 1 6 1 2.500 6 1 12 1s11 1.500 11 5c0 5-6 15-11 19z' fill='%23c4172c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div id="top"><button id="burger" aria-label="Abrir menú"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><b>Púa</b><button id="tsnd" aria-label="Ajustes de sonido"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7M15 6a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM10 14a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg></button><button id="tplug" class="r">Conectar</button></div>
@@ -53,13 +53,17 @@
     <div id="shead"><button id="bback" class="link"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg><span id="bfrom">Canciones</span></button><h2 id="stitle"></h2><select id="strack" aria-label="Instrumento"></select><div id="chips"></div></div>
     <div id="acts"><button id="bplay" class="main lg"></button><button id="btop">Desde el inicio</button><button id="bprep">Partes y dificultad</button><button id="bcourse" class="lg"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h2M4 10h2M4 15h2M9 5h8M9 10h8M9 15h8"/></svg>Aprender paso a paso</button><button id="bdemo" class="lg">Oír cómo suena</button></div>
     <p id="snote" hidden></p>
+    <div id="fixc" class="prep card" hidden><p id="fixt"></p><div class="row"><button id="fixb"></button></div></div>
     <div id="capoc" class="prep card" hidden><p id="capot"></p><label class="sw"><input type="checkbox" id="o-capo"><span id="capol"></span></label></div>
     <div id="offk" role="alert" hidden><div><h3 id="offt"></h3><p id="offp"></p></div><div class="row"><button id="offa" class="main"></button><button id="offb">Seguir así</button></div></div>
     <div id="cbox" hidden><div id="cbar"><i></i></div><div class="row" style="justify-content:space-between"><p id="ctext"></p><p id="cmsg3" role="status"></p><div class="row"><button id="cback">Paso anterior</button><button id="cskip">Siguiente paso</button><button id="cexit">Salir del paso a paso</button></div></div></div>
     <div id="lvc" class="prep"><div class="step"><h3>Elige la dificultad</h3><p>Todos los niveles usan los mismos trastes: al subir solo agregas notas.</p></div><div id="lvs" role="group" aria-label="Dificultad"></div></div>
     <div id="sets"><button id="bwait" class="sw" aria-pressed="true"><span>Me espera<span class="lgx"> en cada nota</span></span></button><span class="row spd" style="gap:10px"><label for="speed">Velocidad</label><input type="range" id="speed" min="30" max="150" step="5"><span id="speedt" class="num"></span></span><span class="end"><button id="bloop">Repetir parte</button><button id="bmix" aria-expanded="false" aria-controls="recbox" hidden>Mezcla y partitura</button><button id="bopt" aria-expanded="false" aria-controls="opts">Vista</button><button id="snd2" class="only-live" aria-label="Ajustes de sonido"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7M15 6a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM10 14a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg></button></span>
       <div id="opts" class="pop" role="group" aria-label="Vista" hidden><h3>Cómo ver la canción</h3><div class="seg" id="bview"><button data-v="road">Notas que bajan</button><button data-v="tab">Tablatura</button></div><div class="seg" id="bnight" style="margin-top:8px"><button data-v="1">Escenario negro</button><button data-v="0">Escenario blanco</button></div><div style="display:grid;margin-top:8px"><label class="sw"><input type="checkbox" id="o-hand">Mostrar los dedos en el mástil</label><label class="sw"><input type="checkbox" id="o-guide">Oír mi parte mientras toco</label><label class="sw"><input type="checkbox" id="o-metro">Metrónomo</label><label class="sw" id="unsure" hidden><input type="checkbox" id="o-unsure">Mostrar notas dudosas</label></div></div>
-      <div id="recbox" class="pop" role="group" aria-label="Mezcla y partitura" hidden><h3>Mezcla y partitura <span id="mixst" class="soft small" role="status"></span></h3><div class="duo"><div id="mixer"></div><div style="display:grid;gap:10px"><div><label class="btn file"><input type="file" id="sfile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Agregar partitura</label></div><p id="scmsg" role="status" class="soft"></p><ul id="scores"></ul><div class="row"><span>Mover las notas</span><button id="nminus" aria-label="Adelantar notas 20 milisegundos">−</button><span id="nudget" class="soft"></span><button id="nplus" aria-label="Atrasar notas 20 milisegundos">+</button></div></div></div></div>
+      <div id="recbox" class="pop" role="group" aria-label="Mezcla y partitura" hidden><h3>Mezcla y partitura <span id="mixst" class="soft small" role="status"></span></h3><div class="duo"><div id="mixer"></div><div style="display:grid;gap:10px"><div><label class="btn file"><input type="file" id="sfile" accept=".gp,.gp3,.gp4,.gp5,.gpx,.mid,.midi,.xml,.musicxml,.mxl"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Agregar partitura</label></div><p id="scmsg" role="status" class="soft"></p><ul id="scores"></ul><div class="row"><span>Mover las notas</span><button id="nminus" aria-label="Adelantar notas 20 milisegundos">−</button><span id="nudget" class="soft"></span><button id="nplus" aria-label="Atrasar notas 20 milisegundos">+</button></div></div></div>
+        <div id="pulso"><h4>¿Va a contratiempo?</h4><p class="soft small">Oye la canción con un clic en cada pulso. Si el clic cae entre los golpes, muévelo medio pulso. Si cae bien pero el compás empieza donde no es, muévelo un pulso.</p>
+          <div class="row"><button id="phear">Oír con clic</button><span class="pg"><button data-k="-1" aria-label="Medio pulso antes">◂ ½ pulso</button><button data-k="1" aria-label="Medio pulso después">½ pulso ▸</button></span><span class="pg"><button data-k="-2" aria-label="Un pulso antes">◂ 1 pulso</button><button data-k="2" aria-label="Un pulso después">1 pulso ▸</button></span></div>
+          <label class="sw"><input type="checkbox" id="pfrom"><span id="pfroml">Solo desde donde estoy</span></label><div class="row"><button id="pundo" hidden>Dejar como estaba</button><button id="predo">Volver a buscar el pulso</button></div><p id="pmsg" role="status" class="soft small"></p></div></div></div>
     </div>
     <div id="loopx" hidden><button id="lless" aria-label="Un compás menos">−</button><span id="loopt"></span><button id="lmore" aria-label="Un compás más">+</button><button id="lout">Dejar de repetir</button><label id="rampbox" class="sw"><input type="checkbox" id="o-ramp">Subir 5% en cada vuelta limpia</label><label id="divbox" hidden>Notas por pulso <select id="o-div"><option value="1">1</option><option value="2">2</option><option value="3">3, tresillos</option><option value="4">4</option></select></label><span id="lap"></span></div>
     <div id="partc" class="card"><div class="step prep"><h3>Elige qué parte tocar</h3><p id="partp">Para repetir un pedazo, arrastra sobre la canción.</p></div><div id="tl"><span class="ml">Canción</span><canvas id="strip" tabindex="0" role="slider" aria-label="Avance por compases. Arrastra para repetir una parte"></canvas></div><div id="mapc" class="prep" hidden><div id="map"></div><p id="mapt"></p></div></div>
@@ -91,13 +95,13 @@
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 </div>
 
-<script src="engine.js?v=14"></script>
-<script src="songs.js?v=14"></script>
-<script src="amp.js?v=14"></script>
-<script src="analysis.js?v=14"></script>
-<script src="lab.js?v=14"></script>
-<script src="pages.js?v=14"></script>
-<script src="play.js?v=14"></script>
+<script src="engine.js?v=15"></script>
+<script src="songs.js?v=15"></script>
+<script src="amp.js?v=15"></script>
+<script src="analysis.js?v=15"></script>
+<script src="lab.js?v=15"></script>
+<script src="pages.js?v=15"></script>
+<script src="play.js?v=15"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -144,7 +148,7 @@ let toneDef = 'limpio'; const toneNow = () => PuaAmp.TONES[store.get('tone', '')
 function setTone() { const k = toneNow(); gtFx?.tone(k); micFx?.tone(k); if (ctx) levels(); $$('.tones button').forEach(b => { const o = b.dataset.t === k; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); }); }
 /* ---------- Oído fino ---------- */
 const ear = { w: null, ready: false, id: 0, q: new Map(),
-  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=14', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
+  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=15', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
   hear(on) { if (!this.ready || !det || this.q.size > 4) return Promise.resolve(null); const i = P.earInput(det, on), id = ++this.id; return new Promise(r => { this.q.set(id, r); setTimeout(() => { if (this.q.delete(id)) r(null); }, 1500); this.w.postMessage({ id, ...i }, [i.x.buffer]); }); } };
 // revisa un acorde cuerda por cuerda y lo dice en palabras
 const strict = () => store.get('strict', 1), dead = e => (e.last || e.on) - e.on < (strict() > 1 ? 0.16 : 0.11);
@@ -209,7 +213,7 @@ function status() { const b = $('#plug'), m = source === 'mic'; mixUI(); $('#plu
 /* ---------- Mástil ---------- */
 let marks = [], goal = [], mutes = [], live = [], liveT = 0, geo, wantN = 0, tun = P.OPEN; const strv = {};
 function neck() {
-  const el = $('#neck'), w = el.clientWidth, h = el.clientHeight; if (!w) return; const N = wantN || (w > 720 ? 15 : 12), x0 = w > 720 ? 64 : 40, top = 8, bh = h - 30, raw = f => 0.55 * (1 - 2 ** (-f / 12)) / (1 - 2 ** (-N / 12)) + 0.45 * f / N, X = f => x0 + raw(f) * (w - x0 - 6), Y = s => top + bh * (s - 0.5) / 6;
+  const el = $('#neck'), w = el.clientWidth, h = el.clientHeight; if (w < 120) return; const N = wantN || (w > 720 ? 15 : 12), x0 = w > 720 ? 64 : 40, top = 8, bh = h - 30, raw = f => 0.55 * (1 - 2 ** (-f / 12)) / (1 - 2 ** (-N / 12)) + 0.45 * f / N, X = f => x0 + raw(f) * (w - x0 - 6), Y = s => top + bh * (s - 0.5) / 6;
   geo = { N, X, Y, x0, bh, top, w, k: Math.min(1, bh / 6 / 23) };
   let o = `<rect x="${x0}" y="${top}" width="${w - x0}" height="${bh}" fill="#edc68d"/><rect x="${x0}" y="${top + bh - 7}" width="${w - x0}" height="7" fill="#d9a968"/>`;
   for (let f = 1; f <= N; f++) o += `<rect x="${X(f) - 1.5}" y="${top}" width="3" height="${bh}" fill="#98a1ab"/><rect x="${X(f) - 1.5}" y="${top}" width="1" height="${bh}" fill="#fff"/>`;
