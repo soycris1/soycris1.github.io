@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 25C7 21 1 11 1 6 1 2.500 6 1 12 1s11 1.500 11 5c0 5-6 15-11 19z' fill='%23c4172c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <div id="top"><button id="burger" aria-label="Abrir menú"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><b>Púa</b><button id="tsnd" aria-label="Ajustes de sonido"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7M15 6a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM10 14a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg></button><button id="tplug" class="r">Conectar</button></div>
@@ -17,6 +17,7 @@
   <div id="dock"><button id="plug" class="main" aria-expanded="false" aria-controls="setup"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 2v4M13 2v4M4.500 6h11v4a5.500 5.500 0 0 1-11 0zM10 15.500V18"/></svg><span id="plugt">Conectar guitarra</span><small id="plugs"></small><div id="meter" role="img" aria-label="Nivel de entrada"><i></i></div></button><button id="snd" aria-expanded="false" aria-controls="mix"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7M15 6a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM10 14a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg>Ajustes</button></div>
 </aside>
 <div id="marca" role="dialog" aria-modal="true" aria-labelledby="mkh" hidden><div class="mk"><h3 id="mkh"></h3><p id="mkp" class="soft" role="status"></p><button id="mkt" aria-label="Marcar golpe"><b id="mkn" class="num">1</b><span id="mkc"></span></button><div id="mkb" class="row"></div></div></div>
+<div id="fnd" role="dialog" aria-modal="true" aria-labelledby="fndh" hidden><div class="mk"><h3 id="fndh">Que este botón abra Finder</h3><p class="soft">El navegador no puede abrir Finder solo. Con un atajo de tu Mac sí, y se hace una sola vez.</p><ol><li>Abre la app <b>Atajos</b>. En Ajustes, Avanzado, activa <b>Permitir ejecución de scripts</b>.</li><li>Crea un atajo nuevo y llámalo <b>Abrir Pua</b>, así, sin acento.</li><li>Busca la acción <b>Ejecutar script de shell</b>, agrégala, borra lo que traiga y pega esto:<span class="cmd"><code id="fndcmd"></code><button id="fndcopy">Copiar</button></span></li></ol><div class="row"><button id="fndmk">Crear el atajo</button><button id="fndok" class="main">Ya lo hice, abrir Finder</button><button id="fndx">Cerrar</button></div></div></div>
 <div id="setup" class="sheet" role="dialog" aria-label="Conectar guitarra" hidden>
   <div class="top"><h3>Conecta tu guitarra</h3><button class="x" data-x aria-label="Cerrar"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
   <div id="how"><p class="soft">¿Cómo la vas a conectar?</p><div class="seg" id="hows"><button data-h="cable" class="on">Con cable</button><button data-h="mic">Con micrófono</button><button data-h="sin">Sin guitarra</button></div>
@@ -29,7 +30,7 @@
 </div>
 <div id="mix" class="sheet" role="dialog" aria-label="Ajustes" hidden>
   <div class="top"><h3>Ajustes</h3><button class="x" data-x aria-label="Cerrar"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
-  <section><h3>Tu carpeta de canciones</h3><p id="flmsg" class="soft small" role="status"></p><div class="row"><button id="flgo" class="main"></button><button id="flopen" hidden>Abrir mi carpeta</button><button id="flcopy" hidden>Copiar enlace para Chrome</button><button id="flother" hidden>Cambiar de carpeta</button></div><ul id="fl"></ul></section>
+  <section><h3>Tu carpeta de canciones</h3><p id="flmsg" class="soft small" role="status"></p><div class="row"><button id="flgo" class="main"></button><button id="flopen" hidden>Abrir mi carpeta</button><button id="flset" hidden>¿No abre Finder?</button><button id="flcopy" hidden>Copiar enlace para Chrome</button><button id="flother" hidden>Cambiar de carpeta</button></div><ul id="fl"></ul></section>
   <section><h3>Volumen</h3><div id="vols"></div><label class="pick" id="outp" hidden>Por dónde suena<select id="outdev"></select></label><p id="outmsg" class="soft small" role="status"></p></section>
   <section><h3>Sonido de guitarra</h3><div class="seg tones" role="group" aria-label="Sonido de tu guitarra"></div><p class="soft small">Cambia lo que se oye, no lo que Púa escucha: te corrige igual con cualquiera.</p></section>
   <section><h3>Tu guitarra</h3><p id="inoff" class="soft">Conéctala para ajustar su nivel.</p>
@@ -37,7 +38,7 @@
     <label class="pick">Qué tan exigente es al escucharte<select id="stri"><option value="0">Suave: perdona cuerdas flojas</option><option value="1">Normal</option><option value="2">Estricta: todo tiene que sonar limpio</option></select></label></section>
   <section><h3>¿Te oye bien?</h3><p class="soft small">Una prueba de 5 minutos mide qué tan bien reconoce Púa tu guitarra.</p><button id="b-prueba" style="justify-self:start">Hacer la prueba</button></section>
   <section><h3>Nombres de las notas</h3><div class="seg" id="abc" style="justify-self:start"><button data-v="0">Do Re Mi</button><button data-v="1">C D E</button></div></section>
-  <div class="row"><button id="mixok" class="main">Listo</button><button id="mixdef">Volver a lo normal</button></div><p class="soft small">Púa, versión 24</p>
+  <div class="row"><button id="mixok" class="main">Listo</button><button id="mixdef">Volver a lo normal</button></div><p class="soft small">Púa, versión 25</p>
 </div>
 <div id="col">
 <main>
@@ -98,13 +99,13 @@
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 </div>
 
-<script src="engine.js?v=24"></script>
-<script src="songs.js?v=24"></script>
-<script src="amp.js?v=24"></script>
-<script src="analysis.js?v=24"></script>
-<script src="lab.js?v=24"></script><script src="carpeta.js?v=24"></script>
-<script src="pages.js?v=24"></script>
-<script src="play.js?v=24"></script>
+<script src="engine.js?v=25"></script>
+<script src="songs.js?v=25"></script>
+<script src="amp.js?v=25"></script>
+<script src="analysis.js?v=25"></script>
+<script src="lab.js?v=25"></script><script src="carpeta.js?v=25"></script>
+<script src="pages.js?v=25"></script>
+<script src="play.js?v=25"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -151,7 +152,7 @@ let toneDef = 'limpio'; const toneNow = () => PuaAmp.TONES[store.get('tone', '')
 function setTone() { const k = toneNow(); gtFx?.tone(k); micFx?.tone(k); if (ctx) levels(); $$('.tones button').forEach(b => { const o = b.dataset.t === k; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); }); }
 /* ---------- Oído fino ---------- */
 const ear = { w: null, ready: false, id: 0, q: new Map(),
-  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=24', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
+  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=25', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
   hear(on) { if (!this.ready || !det || this.q.size > 4) return Promise.resolve(null); const i = P.earInput(det, on), id = ++this.id; return new Promise(r => { this.q.set(id, r); setTimeout(() => { if (this.q.delete(id)) r(null); }, 1500); this.w.postMessage({ id, ...i }, [i.x.buffer]); }); } };
 // revisa un acorde cuerda por cuerda y lo dice en palabras
 const strict = () => store.get('strict', 1), dead = e => (e.last || e.on) - e.on < (strict() > 1 ? 0.16 : 0.11);
