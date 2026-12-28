@@ -135,3 +135,6 @@ main{padding-bottom:32px}#hero,#hero.ask{grid-template-columns:1fr;min-height:0}
 @media (max-width:860px){#stage.live.playing #sets .spd{display:none}}
 
 #pulso{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:16px}#pulso h4{margin:0;font-size:16px}.pulsob{display:inline-flex;gap:4px}#fixc{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}#fixc[hidden]{display:none}#fixc p{flex:1 1 320px;margin:0}
+
+#marca{position:fixed;inset:0;z-index:30;background:#0d0d0dd9;display:grid;place-items:center;padding:16px;overflow:auto}#marca .mk{background:#fff;color:var(--ink);border-radius:14px;padding:clamp(22px,4vw,34px);width:min(480px,100%);display:grid;gap:14px;justify-items:center;text-align:center}#marca h3{font-size:26px}#marca .row{justify-content:center}
+#mkt{width:190px;height:190px;border-radius:50%;background:var(--yellow);border-color:var(--yellow);color:#0d0d0d;display:grid;place-content:center;gap:2px;touch-action:manipulation;user-select:none;margin:6px 0}#mkt b{font-size:84px;line-height:.95}#mkt span{font-size:15px;min-height:1.4em}#mkt.hit{animation:mkhit .2s var(--ease)}@keyframes mkhit{from{transform:scale(.92)}}

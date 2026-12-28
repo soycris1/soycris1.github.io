@@ -42,7 +42,13 @@ function beatsOf(x,sr){const E=onsetEnv(x,sr),p=tempoOf(E.o,E.fps),per=tempoPath
   const lowAt=b=>{const f=Math.round((b-E.off)*E.fps);let s=0;for(let j=f-1;j<=f+1;j++)s+=E.low[j]||0;return s};
   // corcheas que dura cada pulso: 2 normalmente, 3 donde el compás es impar
   const e8=beats.slice(1).map((b,i)=>{const q=per(Math.max(0,((beats[i]+b)/2-E.off)*E.fps))/E.fps;return (b-beats[i])/q>1.27?3:2});e8.push(2);const D=[];for(let i=0;i+8<beats.length;i++){let n=0;for(let j=i;j<i+8;j++)n+=e8[j];D.push((beats[i+8]-beats[i])/n*2)}D.sort((a,b)=>a-b);
-  return {beats,bpm:Math.round(60/(D[D.length>>1]||iv)),lowAt,e8}}
+  const attAt=b=>{const f=Math.round((b-.022-E.off)*E.fps);let m=0;for(let q=f-2;q<=f+2;q++)m=Math.max(m,E.o[q]||0);return m};
+  return {beats,bpm:Math.round(60/(D[D.length>>1]||iv)),lowAt,attAt,e8}}
+function offbeat(B,x,sr){const F=chromaFrames(x,sr),G=[],P=[];B.beats.forEach((b,i)=>{const z=B.beats[i+1];if(z===undefined)return;for(let j=0;j<B.e8[i];j++){G.push(b+(z-b)*j/B.e8[i]);P.push(j?1:0)}});if(G.length<32)return {r:0,att:9,flip:false};
+  const at=t=>Math.round((t-F.off)*F.fps),avg=(a,z)=>{const c=new Float32Array(12);for(let f=Math.max(0,at(a)+1);f<Math.min(F.ch.length,at(z)-1);f++)for(let k=0;k<12;k++)c[k]+=F.ch[f][k];let n=0;for(let k=0;k<12;k++){c[k]=Math.sqrt(c[k]);n+=c[k]*c[k]}n=Math.sqrt(n)||1;return c.map(v=>v/n)};
+  const nov=G.map((t,i)=>{if(i<4||i>G.length-5)return 0;const a=avg(G[i-4],t),b=avg(t,G[i+4]);let d=0;for(let k=0;k<12;k++)d+=a[k]*b[k];return 1-d}),pk=nov.map((v,i)=>v>0&&[1,2].every(q=>v>=(nov[i-q]||0)&&v>(nov[i+q]||0))?v:0),srt=pk.filter(v=>v).sort((a,b)=>b-a),th=(srt[Math.floor(srt.length*.1)]||1)*.45,S=[0,0],O=[0,0],c=[0,0];
+  G.forEach((t,i)=>{if(pk[i]>th)S[P[i]]+=pk[i];c[P[i]]++;O[P[i]]+=B.attAt(t)});const r=(S[0]-S[1])/(S[0]+S[1]||1),att=Math.log((O[0]/c[0]+.02)/(O[1]/c[1]+.02));return {r,att,flip:r<.15&&att<.8}}
+function halfShift(B){const n=B.beats.length,mv=B.beats.map((b,i)=>i+1<n?b+(B.beats[i+1]-b)/B.e8[i]:0).slice(0,-1),e8=B.e8.slice(0,-1);const g=(B.beats[1]-B.beats[0])/B.e8[0];if(mv[0]-2*g>=0){mv.unshift(mv[0]-2*g);e8.unshift(2)}return {...B,beats:mv,e8}}
 const KO=1,KL=1.4,KJ=9;
 
 /* acordes: cromagrama sincronizado al pulso, plantillas y Viterbi */
@@ -230,12 +236,12 @@ function chordsFromMaps(maps,bajo,beats){const nb=beats.length-1;if(nb<1)return 
   return segs.map(x=>[+x.t0.toFixed(3),+x.t1.toFixed(3),NAMES[T[x.j].r]+T[x.j].q,T[x.j].r,T[x.j].q])}
 /* todo junto. src a 22050 Hz mono: {full, drums, bass, guitar, rest} o solo {full}; run = Basic Pitch */
 async function analyse(src,run,step){const st=step||(()=>{}),sep=!!src.guitar;st('beat');await sleep0();
-  const ry=sep?(()=>{const o=src.drums.slice();for(let i=0;i<o.length;i++)o[i]+=src.bass[i];return o})():src.full,B=beatsOf(half(ry),11025);
+  const ry=sep?(()=>{const o=src.drums.slice();for(let i=0;i<o.length;i++)o[i]+=src.bass[i];return o})():src.full;let B=beatsOf(half(ry),11025);{let ar=src.full;if(sep){ar=src.full.slice();for(let i=0;i<ar.length;i++)ar[i]-=src.drums[i]+src.vocals[i]||0}if(offbeat(B,ar,22050).flip)B=halfShift(B)}
   let bajo=[];if(sep){const lo=half(half(half(src.bass))),tr=await yinTrack(lo,22050/8,35,330,192,55);bajo=snapNotes(trackNotes(tr,{gate:.35,minDur:.08}),B.beats,0).filter(n=>n.m>=26&&n.m<=62)}
   st('notes',B.bpm);const G=await pitchMaps(sep?src.guitar:src.full,run,p=>st('notes%',sep?p*.55:p)),maps=[{...G,g:1}];if(sep){const R=await pitchMaps(src.rest,run,p=>st('notes%',.55+p*.45));maps.push({...R,g:.8})}
   st('chords');await sleep0();const chords=chordsFromMaps(maps,bajo,B.beats),bars=barsOf(B.beats,chords,B.lowAt,B.e8),down=bars.map(b=>b.t);
   let gp=0;for(const v of sep?src.guitar:src.full)gp=Math.max(gp,Math.abs(v));const guitar=gp<.01?[]:guitarNotes(mapsToNotes(G),B.beats,{cut:sep?.5:.6});
-  return {beats:B.beats,e8:B.e8,bpm:B.bpm,down,chords,v:2,bajo:bajo.map(n=>[n.m,n.t,n.d]),guitar}}
+  return {beats:B.beats,e8:B.e8,bpm:B.bpm,down,chords,v:3,bajo:bajo.map(n=>[n.m,n.t,n.d]),guitar}}
 
-root.PuaLab={barsOf,half,dbl,mono,beatsOf,chordsOf,downbeatPhase,pitchMaps,mapsToNotes,guitarNotes,chordsFromMaps,alignScore,scoreOf,analyse,snapGrid,yinTrack,trackNotes};
+root.PuaLab={offbeat,halfShift,barsOf,half,dbl,mono,beatsOf,chordsOf,downbeatPhase,pitchMaps,mapsToNotes,guitarNotes,chordsFromMaps,alignScore,scoreOf,analyse,snapGrid,yinTrack,trackNotes};
 })(typeof globalThis!=='undefined'?globalThis:self);
