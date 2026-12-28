@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 26'%3E%3Cpath d='M12 25C7 21 1 11 1 6 1 2.500 6 1 12 1s11 1.500 11 5c0 5-6 15-11 19z' fill='%23c4172c'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="top"><button id="burger" aria-label="Abrir menú"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button><b>Púa</b><button id="tsnd" aria-label="Ajustes de sonido"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7M15 6a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM10 14a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg></button><button id="tplug" class="r">Conectar</button></div>
@@ -96,13 +96,13 @@
 <footer><svg id="neck" role="application" aria-label="Mástil de guitarra: toca un traste para oírlo"></svg></footer>
 </div>
 
-<script src="engine.js?v=18"></script>
-<script src="songs.js?v=18"></script>
-<script src="amp.js?v=18"></script>
-<script src="analysis.js?v=18"></script>
-<script src="lab.js?v=18"></script>
-<script src="pages.js?v=18"></script>
-<script src="play.js?v=18"></script>
+<script src="engine.js?v=19"></script>
+<script src="songs.js?v=19"></script>
+<script src="amp.js?v=19"></script>
+<script src="analysis.js?v=19"></script>
+<script src="lab.js?v=19"></script>
+<script src="pages.js?v=19"></script>
+<script src="play.js?v=19"></script>
 <script>
 {
 const P = window.Pua, $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -149,7 +149,7 @@ let toneDef = 'limpio'; const toneNow = () => PuaAmp.TONES[store.get('tone', '')
 function setTone() { const k = toneNow(); gtFx?.tone(k); micFx?.tone(k); if (ctx) levels(); $$('.tones button').forEach(b => { const o = b.dataset.t === k; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); }); }
 /* ---------- Oído fino ---------- */
 const ear = { w: null, ready: false, id: 0, q: new Map(),
-  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=18', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
+  load() { if (this.w || this.off) return; fetch('ear-worker.js', { method: 'HEAD' }).then(r => { if (!r.ok) throw 0; this.w = new Worker('ear-worker.js?v=19', { type: 'module' }); this.w.onmessage = e => { const d = e.data; if (d.ready) { this.ready = true; status(); return; } const f = this.q.get(d.id); this.q.delete(d.id); f?.(d.err ? null : d); }; this.w.onerror = () => { this.ready = false; this.off = true; this.q.forEach(f => f(null)); this.q.clear(); }; this.w.postMessage({ cmd: 'load' }); }).catch(() => { this.off = true; }); },
   hear(on) { if (!this.ready || !det || this.q.size > 4) return Promise.resolve(null); const i = P.earInput(det, on), id = ++this.id; return new Promise(r => { this.q.set(id, r); setTimeout(() => { if (this.q.delete(id)) r(null); }, 1500); this.w.postMessage({ id, ...i }, [i.x.buffer]); }); } };
 // revisa un acorde cuerda por cuerda y lo dice en palabras
 const strict = () => store.get('strict', 1), dead = e => (e.last || e.on) - e.on < (strict() > 1 ? 0.16 : 0.11);

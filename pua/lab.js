@@ -5,7 +5,7 @@ window.PuaRec = function (env) {
   const FLAT = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#' };
   async function able() { if (can === null) try { const r = await fetch('lab-worker.js', { method: 'HEAD', cache: 'no-store' }); can = r.ok && typeof Worker !== 'undefined'; } catch { can = false; } return can; }
   const gpu = async () => { try { return !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch { return false; } };
-  function worker() { if (!w) { w = new Worker('lab-worker.js?v=18', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
+  function worker() { if (!w) { w = new Worker('lab-worker.js?v=19', { type: 'module' }); w.onmessage = e => on[e.data.type]?.(e.data); w.onerror = () => { w = null; on.err?.({ msg: 'No pude iniciar el análisis en este navegador. Prueba con Chrome' }); }; } return w; }
   const kill = () => { w?.terminate(); w = null; };
   const talk = (msg, tr, H = {}) => new Promise((ok, no) => { on = { ...H, err: d => { kill(); no(new Error(d.msg)); } }; const end = H.end; on[end] = d => ok(d); worker().postMessage(msg, tr || []); });
   async function decode(file) { let b; try { b = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await file.arrayBuffer()); } catch { throw new Error('No pude leer ese audio. Prueba con un MP3 o WAV'); } const L = b.getChannelData(0).slice(), R = b.numberOfChannels > 1 ? b.getChannelData(1).slice() : L.slice(); return { L, R, dur: b.duration }; }
@@ -38,7 +38,7 @@ window.PuaRec = function (env) {
     const r = await talk({ cmd: 'align', rec: { ...s.rec, dur: s.len, gt: s.tracks.find(x => x.auto === 'gt')?.notes }, score: window.PuaLab.scoreOf(sc), times: T, forced }, [], { end: 'aligned', step: x => ui(x.k) }), X = r.times, id = Date.now();
     const keep = Math.abs(r.shift) <= 2, tr = sc.tracks.map((t, k) => { if (t.drum || t.count < 4) return null; const u = { name: `${t.name} · ${name}`, program: t.program, guitar: t.guitar, bass: t.bass, sc: id, tuning: keep ? t.tuning.map(m => m + r.shift) : S.STD, fing: t.fing && keep, notes: t.notes.map((n, i) => { const a = X[idx[k][i][0]]; return { ...n, t: a, d: Math.max(0.05, X[idx[k][i][1]] - a), m: n.m + r.shift }; }).filter(n => n.t >= 0 && n.t < s.len).sort((a, b) => a.t - b.t || (b.s || 0) - (a.s || 0)) }; u.count = u.notes.length; return u.count > 3 ? u : null; });
     const first = tr[sc.best] || tr.find(Boolean); if (!first) throw new Error('La partitura no trae una parte que se pueda tocar'); const good = r.how === 'beat';
-    const chk = check(s, first); s.rec.scores.push({ id, name, shift: r.shift, how: r.how, fit: chk.fit, off: chk.off, bars: good ? sc.bars.map((b, i) => { const t = X[bi[i]], e = i + 1 < bi.length ? X[bi[i + 1]] : X[le]; return { ...b, t, bpm: b.n * 60 / Math.max(0.2, e - t) * 4 / b.d }; }).filter(b => b.t < s.len) : null });
+    const chk = check(s, first); s.rec.scores.push({ id, name, va: 2, shift: r.shift, how: r.how, fit: chk.fit, off: chk.off, bars: good ? sc.bars.map((b, i) => { const t = X[bi[i]], e = i + 1 < bi.length ? X[bi[i + 1]] : X[le]; return { ...b, t, bpm: b.n * 60 / Math.max(0.2, e - t) * 4 / b.d }; }).filter(b => b.t < s.len) : null });
     s.tracks.push(...tr.filter(Boolean)); grid(s); s.track = s.tracks.indexOf(first); return s.rec.scores.at(-1);
   }
   // ¿las notas de la partitura se oyen en la grabación? por compás

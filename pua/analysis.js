@@ -143,6 +143,21 @@ function beatLock(sb,warp,grid,simF){const W=sb.map(warp),G=grid.G,giv=grid.giv,
   for(let k=0;k<K;k++)if(isNaN(A[k])){let a=k-1;while(a>=0&&isNaN(A[a]))a--;let b=k+1;while(b<K&&isNaN(A[b]))b++;A[k]=a>=0&&b<K?A[a]+(A[b]-A[a])*(k-a)/(b-a):a>=0?A[a]+(k-a)*giv:A[b]-(b-k)*giv}
   for(let k=1;k<K;k++)if(A[k]<=A[k-1])A[k]=A[k-1]+1e-3;
   return {f:t=>{if(t<=sb[0])return A[0]-(sb[0]-t)*((A[1]-A[0])/(sb[1]-sb[0]||1));if(t>=sb[K-1])return A[K-1]+(t-sb[K-1])*((A[K-1]-A[K-2])/(sb[K-1]-sb[K-2]||1));let lo=0,hi=K-2;while(lo<hi){const m=(lo+hi+1)>>1;if(sb[m]<=t)lo=m;else hi=m-1}return A[lo]+(A[lo+1]-A[lo])*(t-sb[lo])/((sb[lo+1]-sb[lo])||1)},locked:ok/K,map:A}}
+// último ajuste, sin depender del pulso: cada compás se mueve hasta donde de verdad se oyen empezar sus notas
+function settleBars(x,sr,notes,bars,f,dur){const N=bars.length,ND=33,st=.015,D=Array.from({length:ND},(_,i)=>(i-16)*st),W=Math.round(sr*.08),g=Math.round(sr*.008),E=Array.from({length:N},()=>new Float64Array(ND)),C=new Float64Array(N);if(N<6)return null;
+  const pw=(a,w)=>{if(a<0||a+W>x.length)return 0;const c=2*Math.cos(w);let u=0,v=0;for(let i=a;i<a+W;i++){const y=x[i]+c*u-v;v=u;u=y}return u*u+v*v-c*u*v},seen=new Set(),per=Array.from({length:N},()=>[]);
+  let b=0;for(const n of [...notes].sort((p,q)=>p.s-q.s)){while(b+1<N&&bars[b+1]<=n.s+.005)b++;const k=n.s.toFixed(2)+':'+n.m;if(seen.has(k))continue;seen.add(k);per[b].push(n)}
+  per.forEach((L0,b)=>{const K=L0.filter(n=>n.k),L1=L0.filter(n=>!n.k),s1=Math.max(1,Math.ceil(L1.length/16)),L=[...L1.filter((_,i)=>i%s1===0),...K],s=1;for(let i=0;i<L.length;i+=s){const n=L[i],t=f(n.s);if(t<.5||t>dur-.6)continue;const w=2*Math.PI*(n.k?60:440*Math.pow(2,(n.m-69)/12))/sr,m=ND+2*Math.ceil((W+g)/(st*sr)),H=Math.ceil((W+g)/(st*sr));
+    // energía de la nota en ventanas seguidas; el ataque es lo de después entre lo de antes
+    const P=new Float64Array(m);for(let j=0;j<m;j++){const a=Math.round((t-(n.k?.05:0)+D[0]+(j-H)*st)*sr);P[j]=1e-3+pw(a,w)+(n.k?pw(a,w*1.5):w*2<2.8?pw(a,w*2):0)}
+    for(let d=0;d<ND;d++)E[b][d]+=(n.k?2:1)*Math.max(-1.5,Math.min(2.5,Math.log(P[d+H]/P[d])));C[b]+=n.k?2:1}});
+  // un compás solo engaña: cuenta con sus vecinos, y de uno a otro casi no cambia
+  const Z=E.map((_,b)=>{const o=new Float64Array(ND);let c=0;for(let q=-2;q<=2;q++)if(E[b+q]){const w=q?1/(1+Math.abs(q)):1;c+=w*C[b+q];for(let d=0;d<ND;d++)o[d]+=w*E[b+q][d]}if(c)for(let d=0;d<ND;d++)o[d]/=Math.max(4,c);return o});
+  let V=Z[0].map((v,d)=>v-.002*Math.abs(d-16)),B=[];for(let b=1;b<N;b++){const nv=new Float64Array(ND),bp=new Int16Array(ND);let top=0;for(let d=1;d<ND;d++)if(V[d]>V[top])top=d;for(let d=0;d<ND;d++){let best=V[top]-1.2,bi=top;for(let j=Math.max(0,d-3);j<=Math.min(ND-1,d+3);j++){const v=V[j]-.06*Math.abs(j-d);if(v>best){best=v;bi=j}}nv[d]=best+Z[b][d]-.002*Math.abs(d-16);bp[d]=bi}V=nv;B.push(bp)}
+  let d=0;for(let i=1;i<ND;i++)if(V[i]>V[d])d=i;const O=new Array(N);O[N-1]=D[d];for(let b=N-1;b>0;b--){d=B[b-1][d];O[b-1]=D[d]}
+  let a=0,z=0;for(let b=0;b<N;b++){a+=Z[b][Math.round((O[b]-D[0])/st)];z+=Z[b][16]}if(a<z+.02*N)return null;
+  const M=bars.map((t,b)=>f(t)+O[b]);for(let b=1;b<N;b++)if(M[b]<=M[b-1])return null;
+  return t=>{let lo=0,hi=N-1;while(lo<hi){const m=(lo+hi+1)>>1;if(bars[m]<=t)lo=m;else hi=m-1}const e=lo+1<N?Math.max(0,Math.min(1,(t-bars[lo])/(bars[lo+1]-bars[lo]))):0;return f(t)+O[lo]*(1-e)+(lo+1<N?O[lo+1]:O[lo])*e}}
 // ¿cada nota escrita empieza a sonar justo ahí? compara su fuerza antes y después del ataque. Distingue una corchea de la siguiente
 function attackFit(x,sr,ps){const all=ps.filter(p=>!p.drum).flatMap(p=>p.notes),st=Math.max(1,Math.floor(all.length/900)),W=Math.round(sr*.1),g=Math.round(sr*.012);let s=0,n=0;
   const pw=(a,w)=>{if(a<0||a+W>x.length)return 0;const c=2*Math.cos(w);let u=0,v=0;for(let i=a;i<a+W;i++){const y=x[i]+c*u-v;v=u;u=y}return u*u+v*v-c*u*v};
@@ -180,9 +195,10 @@ async function alignScore(rec,sc,audioMono,onStep,forced){const fr=chromaFrames(
     // media vez antes y media después: si el pulso venía a contratiempo, la partitura no tiene por qué seguirlo
     if(o.how==='beat'&&b8.length>15)for(const h of [-1,1])await try1(t=>{let lo=0,hi=b8.length-2;while(lo<hi){const m=(lo+hi+1)>>1;if(b8[m]<=t)lo=m;else hi=m-1}return o.f(t+h*((b8[lo+1]-b8[lo])||.3))},o,.03)}
 
+  if(pick.how==='beat'&&sc.one){await sleep0();const f=settleBars(audioMono,11025,[...all.map(n=>({s:n.s,m:n.m+shift})),...sc.parts.filter(p=>p.drum).flatMap(p=>p.notes).filter(n=>n.m===35||n.m===36).map(n=>({s:n.s,m:0,k:1}))],b8.filter((_,k)=>sc.one[k]),pick.f,rec.dur);if(f)pick={...pick,f,tol:0,parts:mk(f,0),fino:1}}
   const parts=pick.parts,warp=pick.f;
   const allN=parts.flatMap(p=>p.notes);let chords;if(sc.chords){chords=sc.chords.map(([s,e,r,q],k)=>{const t0=snapGrid(warp(s),beats,.05),t1=e!=null?snapGrid(warp(e),beats,.05):rec.dur;return [+t0.toFixed(3),+t1.toFixed(3),NAMES[(r+shift+12)%12]+q,(r+shift+12)%12,q]}).filter(c=>c[1]>c[0])}else chords=chordsFromNotes(allN,beats);
-  onStep('cmp');await sleep0();const report=compareScore(rec,parts,chords),qs=[report.chords,report.bajo].filter(v=>v!=null),fit=qs.length?Math.round(qs.reduce((x,y)=>x+y,0)/qs.length):Math.round(clamp((1-cost-.3)/.55,0,1)*100);report.how=pick.how;
+  onStep('cmp');await sleep0();const report=compareScore(rec,parts,chords),qs=[report.chords,report.bajo].filter(v=>v!=null),fit=qs.length?Math.round(qs.reduce((x,y)=>x+y,0)/qs.length):Math.round(clamp((1-cost-.3)/.55,0,1)*100);report.how=pick.how;report.fino=pick.fino||0;
   return {parts,chords,shift,quality:fit,report,at:t=>snapGrid(warp(t),beats,pick.tol),beatMap:warp}}
 function compareScore(rec,parts,chords){const D=rec.down,barOf=t=>{let b=1;for(let i=0;i<D.length;i++){if(D[i]<=t+1e-3)b=i+1;else break}return b},nBars=Math.max(1,D.length);
   const secA=new Float32Array(Math.ceil(nBars/4)+1),secN=new Float32Array(secA.length),diffs=[],res={};
