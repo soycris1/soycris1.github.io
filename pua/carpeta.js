@@ -46,5 +46,5 @@ window.PuaDir = function (tx) {
   }
   const unloose = async n => { await (await songsDir()).removeEntry(n); };
   const prog = { async put(v) { await put(root, 'avance.json', JSON.stringify(v)); }, async get() { try { return JSON.parse(await (await (await root.getFileHandle('avance.json')).getFile()).text()); } catch { return null; } } };
-  return { peek, loose, unloose, can, init, state, ready, choose, store, sync, audio, drop, list, prog, get name() { return name; }, get on() { return !!root; } };
+  return { home: songsDir, where: async h => { const p = await root.resolve(h); return p && p[0] === 'Canciones' ? p : null; }, peek, loose, unloose, can, init, state, ready, choose, store, sync, audio, drop, list, prog, get name() { return name; }, get on() { return !!root; } };
 };
